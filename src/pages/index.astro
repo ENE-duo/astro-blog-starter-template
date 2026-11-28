@@ -111,20 +111,25 @@ const [root, sprout, grow] = ZONES;
 		text-decoration-thickness: 2px;
 		cursor: pointer;
 	}
+	.zone-root,
+	.zone-sprout,
+	.zone-grow {
+		color: #555555;
+	}
 	.zone-root {
-		color: var(--rootAccent);
+		text-decoration-color: var(--rootAccent);
 	}
 	.zone-sprout {
-		color: var(--sproutAccent);
+		text-decoration-color: var(--sproutAccent);
 	}
 	.zone-grow {
-		color: var(--growAccent);
+		text-decoration-color: var(--growAccent);
 	}
 	.zone-hint {
 		margin: 0;
 		max-height: 0;
 		overflow: hidden;
-		color: #8d8d8d;
+		color: #555555;
 		font-size: 15px;
 		font-weight: 400;
 		letter-spacing: 0.5px;
@@ -142,14 +147,5 @@ const [root, sprout, grow] = ZONES;
 		max-height: 2.4em;
 		opacity: 1;
 		transform: translateY(0);
-	}
-	.bio p.zone-hint.zone-root {
-		color: var(--rootAccent);
-	}
-	.bio p.zone-hint.zone-sprout {
-		color: var(--sproutAccent);
-	}
-	.bio p.zone-hint.zone-grow {
-		color: var(--growAccent);
 	}
 </style>
