@@ -59,6 +59,24 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 												target="_blank"
 												rel="noopener noreferrer">bilibili.com/video/BV1cW17zSESK</a>
 										</p>
+										<div class="chat-pics" aria-label="FLCL 截图">
+											<img
+												src="/images/flcl-silhouette.png"
+												alt="FLCL：少年与贝斯的剪影"
+												width="640"
+												height="400"
+												loading="lazy"
+												decoding="async"
+											/>
+											<img
+												src="/images/flcl-mamimi.png"
+												alt="FLCL：真美美与相机"
+												width="640"
+												height="400"
+												loading="lazy"
+												decoding="async"
+											/>
+										</div>
 										<p>
 											2026 年 11 月在看的动画是飞天小女警 Z，我的童年回忆：<a
 												class="chat-link"
@@ -253,6 +271,21 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 	}
 	.chat-note p {
 		margin: 0 0 1.5em;
+	}
+	.chat-pics {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.65rem;
+		width: min(100%, 34rem);
+		margin: -0.35em 0 1.5em;
+	}
+	.chat-pics img {
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 16 / 10;
+		object-fit: cover;
+		border-radius: 2px;
 	}
 	.chat-note h2 {
 		display: flex;
