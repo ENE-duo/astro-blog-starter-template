@@ -588,10 +588,13 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		background: #fff;
 		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 		transform-origin: left center;
+		opacity: 1;
 		transition:
-			transform 0.34s ease,
-			opacity 0.28s ease,
-			box-shadow 0.28s ease;
+			transform 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+			opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+			box-shadow 0.55s ease,
+			width 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+			border-radius 0.5s ease;
 	}
 	.vx-card img {
 		display: block;
@@ -600,26 +603,34 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		object-fit: cover;
 		pointer-events: none;
 		user-select: none;
+		transition:
+			height 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+			object-fit 0.01s linear 0.35s;
 	}
 	.vx-card[data-i="0"] {
 		z-index: 5;
 		transform: translate(0, 0) rotate(0deg);
+		transition-delay: 0.1s;
 	}
 	.vx-card[data-i="1"] {
 		z-index: 4;
 		transform: translate(0.55rem, 0.2rem) rotate(2.2deg);
+		transition-delay: 0.07s;
 	}
 	.vx-card[data-i="2"] {
 		z-index: 3;
 		transform: translate(1.1rem, 0.35rem) rotate(4.2deg);
+		transition-delay: 0.04s;
 	}
 	.vx-card[data-i="3"] {
 		z-index: 2;
 		transform: translate(1.65rem, 0.5rem) rotate(6deg);
+		transition-delay: 0.02s;
 	}
 	.vx-card[data-i="4"] {
 		z-index: 1;
 		transform: translate(2.2rem, 0.65rem) rotate(7.5deg);
+		transition-delay: 0s;
 	}
 	.vx-album.is-open {
 		flex-direction: column;
@@ -639,10 +650,26 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		transform: none;
 		box-shadow: none;
 	}
+	.vx-album.is-open .vx-card[data-i="0"] {
+		transition-delay: 0s;
+	}
+	.vx-album.is-open .vx-card[data-i="1"] {
+		transition-delay: 0.05s;
+	}
+	.vx-album.is-open .vx-card[data-i="2"] {
+		transition-delay: 0.1s;
+	}
+	.vx-album.is-open .vx-card[data-i="3"] {
+		transition-delay: 0.15s;
+	}
+	.vx-album.is-open .vx-card[data-i="4"] {
+		transition-delay: 0.2s;
+	}
 	.vx-album.is-open .vx-card img {
 		height: auto;
 		max-width: 100%;
 		object-fit: contain;
+		transition-delay: 0.08s;
 	}
 	.chat-note > :first-child {
 		margin-top: 0;
