@@ -374,6 +374,37 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		text-decoration-skip-ink: none;
 		text-underline-offset: 0.35em;
 		text-decoration-thickness: 2px;
+		transform: translateX(0);
+		transition:
+			transform 0.2s ease,
+			text-underline-offset 0.2s ease,
+			filter 0.2s ease;
+	}
+	.zone-return:hover,
+	.zone-return:focus-visible {
+		transform: translateX(-3px);
+		text-underline-offset: 0.5em;
+		filter: brightness(1.08);
+	}
+	.zone-return:active {
+		transform: translateX(-1px) scale(0.97);
+		filter: brightness(0.96);
+	}
+	.zone-return:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: 4px;
+		border-radius: 2px;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.zone-return {
+			transition: none;
+		}
+		.zone-return:hover,
+		.zone-return:focus-visible,
+		.zone-return:active {
+			transform: none;
+			filter: none;
+		}
 	}
 	.zone-desc {
 		margin: 0 0 1.5rem;

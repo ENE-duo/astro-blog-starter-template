@@ -65,11 +65,30 @@ const [root, sprout, grow] = ZONES;
 			}, 80);
 		};
 
+		const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+		const sproutSeed = (link: HTMLElement) => {
+			if (reduceMotion) return;
+			const seed = document.createElement("span");
+			seed.className = "zone-seed";
+			seed.setAttribute("aria-hidden", "true");
+			const rect = link.getBoundingClientRect();
+			const wrapRect = wrap.getBoundingClientRect();
+			seed.style.left = `${rect.left - wrapRect.left + rect.width / 2}px`;
+			seed.style.top = `${rect.bottom - wrapRect.top - 2}px`;
+			seed.style.background = getComputedStyle(link).color;
+			wrap.appendChild(seed);
+			seed.addEventListener("animationend", () => seed.remove(), { once: true });
+		};
+
 		links.forEach((link) => {
 			link.addEventListener("mouseenter", () => show(link));
 			link.addEventListener("mouseleave", hide);
 			link.addEventListener("focus", () => show(link));
 			link.addEventListener("blur", hide);
+			link.addEventListener("pointerdown", () => {
+				if (link instanceof HTMLElement) sproutSeed(link);
+			});
 		});
 	}
 </script>
@@ -94,6 +113,7 @@ const [root, sprout, grow] = ZONES;
 		line-height: 1.7;
 	}
 	.motto-wrap {
+		position: relative;
 		margin-top: 28px;
 	}
 	.bio p.motto {
@@ -105,11 +125,57 @@ const [root, sprout, grow] = ZONES;
 		line-height: 1.7;
 	}
 	.zone-link {
+		display: inline-block;
 		text-decoration: underline;
 		text-decoration-skip-ink: none;
 		text-underline-offset: 8px;
 		text-decoration-thickness: 2px;
 		cursor: pointer;
+		transform: translateY(0) scale(1);
+		transition:
+			transform 0.2s ease,
+			text-underline-offset 0.2s ease,
+			filter 0.2s ease;
+	}
+	.zone-link:hover,
+	.zone-link:focus-visible {
+		transform: translateY(-2px) scale(1.04);
+		text-underline-offset: 11px;
+		filter: brightness(1.08);
+	}
+	.zone-link:active {
+		transform: translateY(0) scale(0.96);
+		filter: brightness(0.96);
+	}
+	.zone-link:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: 4px;
+		border-radius: 2px;
+	}
+	.zone-seed {
+		position: absolute;
+		width: 0.42rem;
+		height: 0.42rem;
+		margin: 0;
+		border-radius: 50%;
+		pointer-events: none;
+		transform: translate(-50%, 0) scale(0.4);
+		opacity: 0.9;
+		animation: zone-seed-pop 0.55s ease forwards;
+	}
+	@keyframes zone-seed-pop {
+		0% {
+			transform: translate(-50%, 0) scale(0.35);
+			opacity: 0.95;
+		}
+		60% {
+			transform: translate(-50%, -0.85rem) scale(1);
+			opacity: 1;
+		}
+		100% {
+			transform: translate(-50%, -1.35rem) scale(0.55);
+			opacity: 0;
+		}
 	}
 	.zone-root {
 		color: var(--rootAccent);
@@ -119,6 +185,17 @@ const [root, sprout, grow] = ZONES;
 	}
 	.zone-grow {
 		color: var(--growAccent);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.zone-link {
+			transition: none;
+		}
+		.zone-link:hover,
+		.zone-link:focus-visible,
+		.zone-link:active {
+			transform: none;
+			filter: none;
+		}
 	}
 	.bio p.zone-hint {
 		margin: 0;
