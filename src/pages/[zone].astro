@@ -95,7 +95,7 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 										</p>
 									</article>
 								</section>
-								<section class="sprout-pane" data-pane="work" aria-label="Work job">
+								<section class="sprout-pane" data-pane="work" aria-label="Work">
 									<article class="chat-note">
 										<h2><span class="chat-dot" aria-hidden="true"></span>Project</h2>
 										<p>
@@ -193,7 +193,7 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 				const order = ["chat", "work", "travel"] as const;
 				const titles = {
 					chat: "Daily life",
-					work: "Work job",
+					work: "Work",
 					travel: "Experience",
 				} as const;
 
@@ -431,7 +431,7 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		align-items: center;
 		justify-content: center;
 		gap: 1rem;
-		/* Match Work job → Project: bar gap + former first-h2 top margin */
+		/* Match Work → Project: bar gap + former first-h2 top margin */
 		margin: 0.6rem 0 calc(3.4rem + 2.5em);
 		min-height: 2.4rem;
 	}
@@ -651,7 +651,7 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		display: flex;
 		align-items: center;
 		gap: 0.55rem;
-		/* Same rhythm as Work job ↔ Project / sprout-bar gap */
+		/* Same rhythm as Work ↔ Project / sprout-bar gap */
 		margin: calc(3.4rem + 2.5em) 0 1.15em;
 		color: #2f3030;
 		font-size: 1.1em;
