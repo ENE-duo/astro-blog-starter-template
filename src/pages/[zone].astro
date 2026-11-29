@@ -34,7 +34,7 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 							<div class="sprout-labels" aria-hidden="true">
 								<span class="sprout-label is-active" data-label="chat">日常</span>
 								<span class="sprout-label" data-label="work">工作</span>
-								<span class="sprout-label" data-label="travel">旅途</span>
+								<span class="sprout-label" data-label="travel">经历</span>
 							</div>
 							<div class="sprout-switch">
 								<button type="button" class="sprout-nav" data-dir="prev" aria-label="上一个板块">‹</button>
@@ -113,10 +113,58 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 										</p>
 									</article>
 								</section>
-								<section class="sprout-pane" data-pane="travel" aria-label="旅途">
-									<p class="zone-empty">
-										还没有文章，先从<a href="/" style={`color: ${zone.accent}`}>首页</a>继续.
-									</p>
+								<section class="sprout-pane" data-pane="travel" aria-label="经历">
+									<article class="chat-note">
+										<h2><span class="chat-dot" aria-hidden="true"></span>演唱会</h2>
+										<p>人生第一次演唱会献给汪苏泷，杭州大莲花站，氛围很棒.</p>
+										<div class="vx-album" data-count="5">
+											<button type="button" class="vx-album-toggle" aria-expanded="false">
+												展开 5
+											</button>
+											<div class="vx-album-stack" aria-label="演唱会照片，点击展开">
+												<figure class="vx-card" data-i="0">
+													<img
+														src="/images/concert/01-age-of-romance.jpg"
+														alt="汪苏泷杭州大莲花：Age of Romance 主屏"
+														loading="lazy"
+														decoding="async"
+													/>
+												</figure>
+												<figure class="vx-card" data-i="1">
+													<img
+														src="/images/concert/02-blue-crowd.jpg"
+														alt="汪苏泷杭州大莲花：蓝光海洋与舞台"
+														loading="lazy"
+														decoding="async"
+													/>
+												</figure>
+												<figure class="vx-card" data-i="2">
+													<img
+														src="/images/concert/03-sea-of-blue.jpg"
+														alt="汪苏泷杭州大莲花：蓝色应援海"
+														loading="lazy"
+														decoding="async"
+													/>
+												</figure>
+												<figure class="vx-card" data-i="3">
+													<img
+														src="/images/concert/04-pink-atmosphere.jpg"
+														alt="汪苏泷杭州大莲花：粉紫氛围与彩带"
+														loading="lazy"
+														decoding="async"
+													/>
+												</figure>
+												<figure class="vx-card" data-i="4">
+													<img
+														src="/images/concert/05-pink-confetti.jpg"
+														alt="汪苏泷杭州大莲花：粉色纸屑高潮"
+														loading="lazy"
+														decoding="async"
+													/>
+												</figure>
+											</div>
+										</div>
+									</article>
 								</section>
 							</div>
 						</div>
@@ -171,6 +219,56 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 				});
 
 				paint("chat");
+
+				board.querySelectorAll(".vx-album").forEach((album) => {
+					const toggle = album.querySelector(".vx-album-toggle");
+					const stack = album.querySelector(".vx-album-stack");
+					if (!(toggle instanceof HTMLButtonElement) || !(stack instanceof HTMLElement)) return;
+
+					const count = album.getAttribute("data-count") || String(stack.children.length);
+					let open = false;
+
+					const setOpen = (next: boolean) => {
+						open = next;
+						album.classList.toggle("is-open", open);
+						toggle.setAttribute("aria-expanded", String(open));
+						toggle.textContent = open ? "收起" : `展开 ${count}`;
+					};
+
+					toggle.addEventListener("click", () => setOpen(!open));
+					stack.addEventListener("click", (event) => {
+						if (!open && event.target instanceof Element && event.target.closest(".vx-card")) {
+							setOpen(true);
+						}
+					});
+
+					let dragX = 0;
+					let dragging = false;
+					stack.addEventListener(
+						"pointerdown",
+						(event) => {
+							if (open || !(event instanceof PointerEvent) || event.button !== 0) return;
+							dragging = true;
+							dragX = event.clientX;
+							stack.setPointerCapture(event.pointerId);
+						},
+						{ passive: true },
+					);
+					stack.addEventListener("pointermove", (event) => {
+						if (!dragging || !(event instanceof PointerEvent)) return;
+						const dx = event.clientX - dragX;
+						if (dx > 56) {
+							dragging = false;
+							setOpen(true);
+						}
+					});
+					stack.addEventListener("pointerup", () => {
+						dragging = false;
+					});
+					stack.addEventListener("pointercancel", () => {
+						dragging = false;
+					});
+				});
 			}
 		</script>
 	)
@@ -299,6 +397,104 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		object-fit: cover;
 		border-radius: 2px;
 	}
+	.vx-album {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.75rem;
+		margin: -0.35em 0 1.5em;
+		touch-action: pan-y;
+	}
+	.vx-album-toggle {
+		flex: none;
+		margin-top: 0.35rem;
+		padding: 0.28rem 0.7rem;
+		border: 0;
+		border-radius: 999px;
+		background: #ececec;
+		color: #555;
+		font: inherit;
+		font-size: 0.82em;
+		line-height: 1.4;
+		cursor: pointer;
+		user-select: none;
+	}
+	.vx-album-toggle:hover {
+		background: #e2e2e2;
+	}
+	.vx-album-stack {
+		position: relative;
+		flex: 1 1 auto;
+		min-width: 0;
+		height: 11.5rem;
+		cursor: pointer;
+	}
+	.vx-card {
+		position: absolute;
+		inset: 0 auto auto 0;
+		width: min(100%, 17rem);
+		margin: 0;
+		overflow: hidden;
+		border: 1px solid rgba(0, 0, 0, 0.08);
+		border-radius: 0.55rem;
+		background: #fff;
+		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+		transform-origin: left center;
+		transition:
+			transform 0.34s ease,
+			opacity 0.28s ease,
+			box-shadow 0.28s ease;
+	}
+	.vx-card img {
+		display: block;
+		width: 100%;
+		height: 11.5rem;
+		object-fit: cover;
+		pointer-events: none;
+		user-select: none;
+	}
+	.vx-card[data-i="0"] {
+		z-index: 5;
+		transform: translate(0, 0) rotate(0deg);
+	}
+	.vx-card[data-i="1"] {
+		z-index: 4;
+		transform: translate(0.55rem, 0.2rem) rotate(2.2deg);
+	}
+	.vx-card[data-i="2"] {
+		z-index: 3;
+		transform: translate(1.1rem, 0.35rem) rotate(4.2deg);
+	}
+	.vx-card[data-i="3"] {
+		z-index: 2;
+		transform: translate(1.65rem, 0.5rem) rotate(6deg);
+	}
+	.vx-card[data-i="4"] {
+		z-index: 1;
+		transform: translate(2.2rem, 0.65rem) rotate(7.5deg);
+	}
+	.vx-album.is-open {
+		flex-direction: column;
+		align-items: stretch;
+	}
+	.vx-album.is-open .vx-album-stack {
+		display: flex;
+		flex-direction: column;
+		gap: 0.85rem;
+		height: auto;
+		cursor: default;
+	}
+	.vx-album.is-open .vx-card {
+		position: relative;
+		inset: auto;
+		width: 100%;
+		transform: none;
+		box-shadow: none;
+	}
+	.vx-album.is-open .vx-card img {
+		height: auto;
+		max-width: 100%;
+		object-fit: contain;
+	}
 	.chat-note h2 {
 		display: flex;
 		align-items: center;
@@ -331,6 +527,9 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.sprout-track {
+			transition: none;
+		}
+		.vx-card {
 			transition: none;
 		}
 	}
