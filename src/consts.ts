@@ -14,7 +14,7 @@ export const ZONES = [
 		title: "Sprout",
 		tip: "[成长] 破土而出的沿途风景",
 		blurb: "上班的代码、沿途的风景，以及那些零碎闪烁的日子.",
-		accent: "color-mix(in srgb, #6fa84a 78%, #000 22%)",
+		accent: "color-mix(in srgb, #6fa84a 72%, #000 28%)",
 	},
 	{
 		slug: "grow",
