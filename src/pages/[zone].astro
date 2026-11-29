@@ -31,11 +31,7 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 				isSprout ? (
 					<div class="sprout-board" data-section="chat">
 						<div class="sprout-bar">
-							<div class="sprout-labels" aria-hidden="true">
-								<span class="sprout-label is-active" data-label="chat">日常</span>
-								<span class="sprout-label" data-label="work">工作</span>
-								<span class="sprout-label" data-label="travel">经历</span>
-							</div>
+							<p class="sprout-title" data-sprout-title>Daily life</p>
 							<div class="sprout-switch">
 								<button type="button" class="sprout-nav" data-dir="prev" aria-label="上一个板块">‹</button>
 								<button type="button" class="sprout-nav" data-dir="next" aria-label="下一个板块">›</button>
@@ -43,13 +39,17 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 						</div>
 						<div class="sprout-viewport">
 							<div class="sprout-track">
-								<section class="sprout-pane" data-pane="chat" aria-label="日常">
+								<section class="sprout-pane" data-pane="chat" aria-label="Daily life">
 									<article class="chat-note">
-										<p>走过了大四，顶着双非的标签，在比赛里摸爬滚打攒了些成绩，如今在一家做低空经济的公司写着边缘 AI 算法.</p>
-										<p>建立这个博客，是为了记录我的人生成长.那些我熬夜学懂的知识，路上看过的风景，我都想写在这里.写给世界，更写给不敢懈怠的自己.</p>
-										<p>因为，关于我在现实世界也要拿出真本事这回事！！！！ 我始终当真.</p>
+										<div class="chat-lede">
+											<p>走过了大四，顶着双非的标签，在比赛里摸爬滚打攒了些成绩，如今在一家做低空经济的公司写着边缘 AI 算法.</p>
+											<p>
+												建立这个博客，是为了记录我的人生成长.那些我熬夜学懂的知识，路上看过的风景，我都想写在这里.写给世界，更写给不敢懈怠的自己.因为，关于我在现实世界也要拿出真本事这回事！！！！
+												我始终当真.
+											</p>
+										</div>
 
-										<h2><span class="chat-dot" aria-hidden="true"></span>动画</h2>
+										<h2><span class="chat-dot" aria-hidden="true"></span>Animation</h2>
 										<p>
 											对我影响很深的动画是《FLCL》.短短六集 OVA，像一首青春期狂想曲，讲一个男孩笨拙地走向成长.它的全称 Fooly Cooly
 											就是注脚——直译过来，叫「愚蠢的帅气」.<a
@@ -93,9 +93,9 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 										</p>
 									</article>
 								</section>
-								<section class="sprout-pane" data-pane="work" aria-label="工作">
+								<section class="sprout-pane" data-pane="work" aria-label="Work job">
 									<article class="chat-note">
-										<h2><span class="chat-dot" aria-hidden="true"></span>项目</h2>
+										<h2><span class="chat-dot" aria-hidden="true"></span>Project</h2>
 										<p>
 											2026 年 2 月 — 2026 年 12 月，网捕无人机机载主视觉链路（感知层面）：从数据采集 / 标注 → 模型架构融合 → 模型训练 → 端侧部署推理 → 端侧性能优化 → 跟踪算法.
 										</p>
@@ -113,9 +113,9 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 										</p>
 									</article>
 								</section>
-								<section class="sprout-pane" data-pane="travel" aria-label="经历">
+								<section class="sprout-pane" data-pane="travel" aria-label="Experience">
 									<article class="chat-note">
-										<h2><span class="chat-dot" aria-hidden="true"></span>演唱会</h2>
+										<h2><span class="chat-dot" aria-hidden="true"></span>Concert</h2>
 										<p>人生第一次演唱会献给汪苏泷，杭州大莲花站，氛围很棒.</p>
 										<div class="vx-album" data-count="5">
 											<button type="button" class="vx-album-toggle" aria-expanded="false">
@@ -185,9 +185,14 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 			const board = document.querySelector(".sprout-board");
 			if (board) {
 				const track = board.querySelector(".sprout-track");
-				const labels = board.querySelectorAll(".sprout-label");
+				const title = board.querySelector("[data-sprout-title]");
 				const buttons = board.querySelectorAll(".sprout-nav");
 				const order = ["chat", "work", "travel"] as const;
+				const titles = {
+					chat: "Daily life",
+					work: "Work job",
+					travel: "Experience",
+				} as const;
 
 				const paint = (section: (typeof order)[number]) => {
 					const index = order.indexOf(section);
@@ -195,9 +200,7 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 					if (track instanceof HTMLElement) {
 						track.style.transform = `translateX(-${(index * 100) / order.length}%)`;
 					}
-					labels.forEach((label) => {
-						label.classList.toggle("is-active", label.getAttribute("data-label") === section);
-					});
+					if (title) title.textContent = titles[section];
 					buttons.forEach((button) => {
 						const dir = button.getAttribute("data-dir");
 						if (dir === "prev") button.toggleAttribute("disabled", index === 0);
@@ -304,7 +307,7 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		line-height: 1.75;
 	}
 	.zone-rule {
-		margin: 0 0 1.15rem;
+		margin: 0 0 3.4rem;
 		border: 0;
 		border-top: 2.5px solid #eeeeee;
 	}
@@ -317,27 +320,33 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		--sprout: var(--sproutAccent);
 	}
 	.sprout-bar {
+		position: relative;
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
+		justify-content: center;
 		gap: 1rem;
-		margin: 0 0 1rem;
+		/* Match Work job → Project: bar gap + former first-h2 top margin */
+		margin: 0.6rem 0 calc(3.4rem + 2.5em);
+		min-height: 2.4rem;
 	}
-	.sprout-labels {
-		display: flex;
-		gap: 1.25rem;
-		color: #2f3030;
-		font-size: 1em;
-		line-height: 1.75;
-		user-select: none;
-		pointer-events: none;
-	}
-	.sprout-label.is-active {
+	.sprout-title {
+		margin: 0;
+		padding-top: 0.55rem;
 		color: color-mix(in srgb, var(--sprout) 72%, #000 28%);
+		font-size: 1.5em;
+		font-weight: 700;
+		letter-spacing: 0.02em;
+		line-height: 1.2;
+		text-align: center;
+		user-select: none;
 	}
 	.sprout-switch {
+		position: absolute;
+		right: 0;
+		top: 50%;
 		display: flex;
 		gap: 0.35rem;
+		transform: translateY(-50%);
 	}
 	.sprout-nav {
 		width: 2.1rem;
@@ -381,6 +390,9 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 	}
 	.chat-note p {
 		margin: 0 0 1.5em;
+	}
+	.chat-lede p {
+		margin: 0;
 	}
 	.chat-pics {
 		display: grid;
@@ -495,15 +507,22 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		max-width: 100%;
 		object-fit: contain;
 	}
+	.chat-note > :first-child {
+		margin-top: 0;
+	}
 	.chat-note h2 {
 		display: flex;
 		align-items: center;
 		gap: 0.55rem;
-		margin: 2.5em 0 1em;
+		/* Same rhythm as Work job ↔ Project / sprout-bar gap */
+		margin: calc(3.4rem + 2.5em) 0 1.15em;
 		color: #2f3030;
 		font-size: 1.1em;
 		font-weight: 700;
 		letter-spacing: 0.02em;
+	}
+	.chat-note > h2:first-child {
+		margin-top: 0;
 	}
 	.chat-dot {
 		display: inline-block;
