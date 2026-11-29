@@ -304,12 +304,30 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 
 					const count = album.getAttribute("data-count") || String(stack.children.length);
 					let open = false;
+					let closingTimer = 0;
 
-					const setOpen = (next: boolean) => {
+					const applyOpen = (next: boolean) => {
 						open = next;
 						album.classList.toggle("is-open", open);
 						toggle.setAttribute("aria-expanded", String(open));
 						toggle.textContent = open ? "收起" : `展开 ${count}`;
+					};
+
+					const setOpen = (next: boolean) => {
+						window.clearTimeout(closingTimer);
+						if (!next && open) {
+							// Crop first so width/layout collapse won't stretch photos.
+							album.classList.add("is-collapsing");
+							closingTimer = window.setTimeout(() => {
+								applyOpen(false);
+								closingTimer = window.setTimeout(() => {
+									album.classList.remove("is-collapsing");
+								}, 720);
+							}, 40);
+							return;
+						}
+						album.classList.remove("is-collapsing");
+						applyOpen(next);
 					};
 
 					toggle.addEventListener("click", () => setOpen(!open));
@@ -592,9 +610,7 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		transition:
 			transform 0.68s cubic-bezier(0.22, 1, 0.36, 1),
 			opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-			box-shadow 0.55s ease,
-			width 0.62s cubic-bezier(0.22, 1, 0.36, 1),
-			border-radius 0.5s ease;
+			box-shadow 0.55s ease;
 	}
 	.vx-card img {
 		display: block;
@@ -603,9 +619,6 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		object-fit: cover;
 		pointer-events: none;
 		user-select: none;
-		transition:
-			height 0.62s cubic-bezier(0.22, 1, 0.36, 1),
-			object-fit 0.01s linear 0.35s;
 	}
 	.vx-card[data-i="0"] {
 		z-index: 5;
@@ -667,9 +680,14 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 	}
 	.vx-album.is-open .vx-card img {
 		height: auto;
-		max-width: 100%;
+		max-height: 28rem;
 		object-fit: contain;
-		transition-delay: 0.08s;
+	}
+	/* Collapse: lock cover crop before cards fold back into the stack. */
+	.vx-album.is-collapsing .vx-card img {
+		height: 11.5rem;
+		max-height: none;
+		object-fit: cover;
 	}
 	.chat-note > :first-child {
 		margin-top: 0;
