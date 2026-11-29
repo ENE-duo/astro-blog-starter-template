@@ -31,7 +31,9 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 				isSprout ? (
 					<div class="sprout-board" data-section="chat">
 						<div class="sprout-bar">
-							<p class="sprout-title" data-sprout-title>Daily life</p>
+							<div class="sprout-title-slot">
+								<p class="sprout-title" data-sprout-title>Daily life</p>
+							</div>
 							<div class="sprout-switch">
 								<button type="button" class="sprout-nav" data-dir="prev" aria-label="上一个板块">‹</button>
 								<button type="button" class="sprout-nav" data-dir="next" aria-label="下一个板块">›</button>
@@ -114,7 +116,7 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 									</article>
 								</section>
 								<section class="sprout-pane" data-pane="travel" aria-label="Experience">
-									<article class="chat-note">
+									<article class="chat-note is-concert">
 										<h2><span class="chat-dot" aria-hidden="true"></span>Concert</h2>
 										<p>人生第一次演唱会献给汪苏泷，杭州大莲花站，氛围很棒.</p>
 										<div class="vx-album" data-count="5">
@@ -185,6 +187,7 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 			const board = document.querySelector(".sprout-board");
 			if (board) {
 				const track = board.querySelector(".sprout-track");
+				const viewport = board.querySelector(".sprout-viewport");
 				const title = board.querySelector("[data-sprout-title]");
 				const buttons = board.querySelectorAll(".sprout-nav");
 				const order = ["chat", "work", "travel"] as const;
@@ -194,24 +197,95 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 					travel: "Experience",
 				} as const;
 
-				const paint = (section: (typeof order)[number]) => {
+				const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+				let busy = false;
+
+				const syncButtons = (index: number) => {
+					buttons.forEach((button) => {
+						const buttonDir = button.getAttribute("data-dir");
+						if (buttonDir === "prev") button.toggleAttribute("disabled", index === 0 || busy);
+						if (buttonDir === "next") button.toggleAttribute("disabled", index === order.length - 1 || busy);
+					});
+				};
+
+				const applySection = (section: (typeof order)[number]) => {
 					const index = order.indexOf(section);
 					board.setAttribute("data-section", section);
 					if (track instanceof HTMLElement) {
 						track.style.transform = `translateX(-${(index * 100) / order.length}%)`;
 					}
-					if (title) title.textContent = titles[section];
-					buttons.forEach((button) => {
-						const dir = button.getAttribute("data-dir");
-						if (dir === "prev") button.toggleAttribute("disabled", index === 0);
-						if (dir === "next") button.toggleAttribute("disabled", index === order.length - 1);
-					});
+					if (title instanceof HTMLElement) title.textContent = titles[section];
+					syncButtons(index);
+				};
+
+				const clearMotion = (el: HTMLElement) => {
+					el.classList.remove("is-sliding");
+					el.style.transform = "";
+					el.style.opacity = "";
+				};
+
+				const paint = (section: (typeof order)[number], dir?: "prev" | "next") => {
+					if (
+						!dir ||
+						reduceMotion ||
+						busy ||
+						!(title instanceof HTMLElement) ||
+						!(viewport instanceof HTMLElement)
+					) {
+						applySection(section);
+						if (title instanceof HTMLElement) clearMotion(title);
+						if (viewport instanceof HTMLElement) clearMotion(viewport);
+						return;
+					}
+
+					busy = true;
+					syncButtons(order.indexOf(board.getAttribute("data-section") as (typeof order)[number]));
+					const outX = dir === "next" ? "-1.1rem" : "1.1rem";
+					const inX = dir === "next" ? "1.1rem" : "-1.1rem";
+
+					const fadePair = (x: string, opacity: string) => {
+						title.classList.add("is-sliding");
+						viewport.classList.add("is-sliding");
+						title.style.transform = `translateX(${x})`;
+						title.style.opacity = opacity;
+						viewport.style.transform = `translateX(${x})`;
+						viewport.style.opacity = opacity;
+					};
+
+					fadePair(outX, "0");
+
+					const onOut = (event: TransitionEvent) => {
+						if (event.target !== viewport || event.propertyName !== "opacity") return;
+						viewport.removeEventListener("transitionend", onOut);
+						applySection(section);
+						title.classList.remove("is-sliding");
+						viewport.classList.remove("is-sliding");
+						title.style.transform = `translateX(${inX})`;
+						title.style.opacity = "0";
+						viewport.style.transform = `translateX(${inX})`;
+						viewport.style.opacity = "0";
+						void viewport.offsetWidth;
+						fadePair("0", "1");
+
+						const onIn = (inner: TransitionEvent) => {
+							if (inner.target !== viewport || inner.propertyName !== "opacity") return;
+							viewport.removeEventListener("transitionend", onIn);
+							clearMotion(title);
+							clearMotion(viewport);
+							busy = false;
+							syncButtons(order.indexOf(section));
+						};
+						viewport.addEventListener("transitionend", onIn);
+					};
+					viewport.addEventListener("transitionend", onOut);
 				};
 
 				const go = (dir: "prev" | "next") => {
+					if (busy) return;
 					const current = Math.max(0, order.indexOf(board.getAttribute("data-section") as (typeof order)[number]));
 					const next = dir === "next" ? Math.min(current + 1, order.length - 1) : Math.max(current - 1, 0);
-					paint(order[next]);
+					if (next === current) return;
+					paint(order[next], dir);
 				};
 
 				buttons.forEach((button) => {
@@ -329,6 +403,11 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		margin: 0.6rem 0 calc(3.4rem + 2.5em);
 		min-height: 2.4rem;
 	}
+	.sprout-title-slot {
+		overflow: hidden;
+		min-width: 8em;
+		text-align: center;
+	}
 	.sprout-title {
 		margin: 0;
 		padding-top: 0.55rem;
@@ -339,6 +418,12 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		line-height: 1.2;
 		text-align: center;
 		user-select: none;
+		will-change: transform, opacity;
+	}
+	.sprout-title.is-sliding {
+		transition:
+			transform 0.28s ease,
+			opacity 0.28s ease;
 	}
 	.sprout-switch {
 		position: absolute;
@@ -369,12 +454,17 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 	.sprout-viewport {
 		overflow: hidden;
 		width: 100%;
+		will-change: transform, opacity;
+	}
+	.sprout-viewport.is-sliding {
+		transition:
+			transform 0.28s ease,
+			opacity 0.28s ease;
 	}
 	.sprout-track {
 		display: flex;
 		width: 300%;
 		transform: translateX(0);
-		transition: transform 0.36s ease;
 	}
 	.sprout-pane {
 		flex: 0 0 calc(100% / 3);
@@ -387,6 +477,20 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		color: #2f3030;
 		font-size: 1em;
 		line-height: 1.75;
+	}
+	.chat-note.is-concert,
+	.chat-note.is-concert h2,
+	.chat-note.is-concert .vx-album-toggle {
+		color: #f1a6bc;
+	}
+	.chat-note.is-concert .chat-dot {
+		background: #f1a6bc;
+	}
+	.chat-note.is-concert .vx-album-toggle {
+		background: color-mix(in srgb, #f1a6bc 18%, #fff 82%);
+	}
+	.chat-note.is-concert .vx-album-toggle:hover {
+		background: color-mix(in srgb, #f1a6bc 28%, #fff 72%);
 	}
 	.chat-note p {
 		margin: 0 0 1.5em;
@@ -545,7 +649,8 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		opacity: 0.78;
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.sprout-track {
+		.sprout-title.is-sliding,
+		.sprout-viewport.is-sliding {
 			transition: none;
 		}
 		.vx-card {
