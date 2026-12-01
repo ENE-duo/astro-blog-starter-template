@@ -20,10 +20,23 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 	<body>
 		<Header />
 		<main class="zone">
-			<div class="zone-head">
-				<h1 style={`color: ${zone.accent}`}>{zone.title}</h1>
-				<a class="zone-return" href="/" style={`color: ${zone.accent}`}>← Return</a>
+			<div class="zone-micro">
+				<a class="zone-home" href="/">← Home</a>
+				<nav class="zone-tabs" aria-label="分区切换">
+					{
+						ZONES.map((item) => (
+							<a
+								class:list={["zone-tab", item.slug === zone.slug && "is-active"]}
+								href={`/${item.slug}/`}
+								aria-current={item.slug === zone.slug ? "page" : undefined}>
+								{item.slug === zone.slug ? `● ${item.title}` : item.title}
+							</a>
+						))
+					}
+				</nav>
 			</div>
+			<hr class="zone-rule zone-rule--nav" />
+			<h1 style={`color: ${zone.accent}`}>{zone.title}</h1>
 			<p class="zone-desc">{zone.blurb}</p>
 			{isSprout && <hr class="zone-rule" />}
 
@@ -44,7 +57,7 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 								<section class="sprout-pane" data-pane="chat" aria-label="Chatting">
 									<div class="chat-about">
 										<p>
-											关于我：双非本科、大四毕业，目前在杭州.在一家做低空经济的公司写边缘 AI 算法.性格随和，话不多但想法多.业余也在和朋友做一些开源项目.这里是碎碎念区，偶尔更新日常和想法.
+											关于我：双非本科、大四毕业，目前在杭州。在一家做低空经济的公司写边缘 AI 算法。性格随和，话不多但想法多。业余也在和朋友做一些开源项目。这里是碎碎念区，偶尔更新日常和想法。
 										</p>
 									</div>
 									<hr class="chat-rule chat-rule--solid" />
@@ -52,7 +65,7 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 										<h2><span class="chat-dot" aria-hidden="true"></span>Animation</h2>
 										<div class="chat-update">
 											<time class="chat-date chat-update__date" datetime="2026-11">2026.11</time>
-											<p class="chat-update__text">最近在追童年回忆：《飞天小女警 Z》.</p>
+											<p class="chat-update__text">最近在追童年回忆：《飞天小女警 Z》。</p>
 											<p class="chat-update__action">
 												<a
 													class="chat-action"
@@ -64,8 +77,8 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 										<hr class="chat-rule chat-rule--dashed" />
 										<div class="chat-update">
 											<p class="chat-update__text">
-												对我影响很深的动画是《FLCL》.短短六集 OVA，像一首青春期狂想曲，讲一个男孩笨拙地走向成长.它的全称 Fooly Cooly
-												就是注脚——直译过来，叫「愚蠢的帅气」.
+												对我影响很深的动画是《FLCL》。短短六集 OVA，像一首青春期狂想曲，讲一个男孩笨拙地走向成长。它的全称 Fooly Cooly
+												就是注脚——直译过来，叫「愚蠢的帅气」。
 											</p>
 											<p class="chat-update__action">
 												<a
@@ -155,7 +168,7 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 												<span>#现场实录</span>
 											</p>
 											<p class="concert-entry__desc">
-												人生的第一场演唱会献给了汪苏泷，大莲花的现场氛围很棒.
+												人生的第一场演唱会献给了汪苏泷，大莲花的现场氛围很棒。
 											</p>
 										</div>
 										<div class="vx-album" data-count="5">
@@ -212,7 +225,7 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 					</div>
 				) : (
 					<p class="zone-empty">
-						还没有文章，先从<a href="/" style={`color: ${zone.accent}`}>首页</a>继续.
+						这里还在酝酿中，可以先去<a href="/sprout/" style={`color: ${sproutAccent}`}>Sprout</a>逛逛。
 					</p>
 				)
 			}
@@ -405,22 +418,17 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 	)
 }
 
-<style define:vars={{ sproutAccent }}>
-	.zone-head {
+<style define:vars={{ sproutAccent, zoneAccent: zone.accent }}>
+	.zone-micro {
 		display: flex;
-		align-items: baseline;
+		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-		margin: 0 0 0.75rem;
+		margin: 0 0 0.95rem;
 	}
-	.zone h1 {
-		margin: 0;
-		font-size: 1.15em;
-		font-weight: 700;
-		letter-spacing: 0.02em;
-	}
-	.zone-return {
+	.zone-home {
 		flex: none;
+		color: var(--zoneAccent);
 		font-size: 1.05em;
 		font-weight: 700;
 		line-height: 1.75;
@@ -434,31 +442,66 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 			text-underline-offset 0.2s ease,
 			filter 0.2s ease;
 	}
-	.zone-return:hover,
-	.zone-return:focus-visible {
+	.zone-home:hover,
+	.zone-home:focus-visible {
 		transform: translateX(-3px);
 		text-underline-offset: 0.5em;
 		filter: brightness(1.08);
 	}
-	.zone-return:active {
+	.zone-home:active {
 		transform: translateX(-1px) scale(0.97);
 		filter: brightness(0.96);
 	}
-	.zone-return:focus-visible {
+	.zone-home:focus-visible {
 		outline: 2px solid currentColor;
 		outline-offset: 4px;
 		border-radius: 2px;
 	}
+	.zone-tabs {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 0.85rem;
+	}
+	.zone-tab {
+		color: #b0b0b0;
+		font-size: 0.98em;
+		font-weight: 600;
+		letter-spacing: 0.02em;
+		text-decoration: none;
+		transition: color 0.2s ease, opacity 0.2s ease;
+	}
+	.zone-tab:hover,
+	.zone-tab:focus-visible {
+		color: #777;
+	}
+	.zone-tab.is-active {
+		color: var(--zoneAccent);
+	}
+	.zone-tab:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: 3px;
+		border-radius: 2px;
+	}
 	@media (prefers-reduced-motion: reduce) {
-		.zone-return {
+		.zone-home {
 			transition: none;
 		}
-		.zone-return:hover,
-		.zone-return:focus-visible,
-		.zone-return:active {
+		.zone-home:hover,
+		.zone-home:focus-visible,
+		.zone-home:active {
 			transform: none;
 			filter: none;
 		}
+		.zone-tab {
+			transition: none;
+		}
+	}
+	.zone h1 {
+		margin: 0 0 0.75rem;
+		font-size: 1.15em;
+		font-weight: 700;
+		letter-spacing: 0.02em;
 	}
 	.zone-desc {
 		margin: 0 0 1.5rem;
@@ -470,6 +513,11 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		margin: 0 0 3.4rem;
 		border: 0;
 		border-top: 2.5px solid #eeeeee;
+	}
+	.zone-rule--nav {
+		margin: 0 0 1.35rem;
+		border-top-width: 1.5px;
+		border-top-color: #ececec;
 	}
 	.zone-empty {
 		margin: 0;
@@ -483,7 +531,7 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		position: relative;
 		display: flex;
 		align-items: center;
-		justify-content: center;
+		justify-content: space-between;
 		gap: 1rem;
 		/* Match Work → Project: bar gap + former first-h2 top margin */
 		margin: 0.6rem 0 calc(3.4rem + 2.5em);
@@ -491,9 +539,10 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 	}
 	.sprout-title-slot {
 		overflow: hidden;
-		min-width: 8em;
+		min-width: 0;
+		flex: 1 1 auto;
 		padding-block: 0.15rem;
-		text-align: center;
+		text-align: left;
 	}
 	.sprout-title {
 		margin: 0;
@@ -503,7 +552,7 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		font-weight: 700;
 		letter-spacing: 0.02em;
 		line-height: 1.45;
-		text-align: center;
+		text-align: left;
 		user-select: none;
 		will-change: transform, opacity;
 	}
@@ -513,12 +562,11 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 			opacity 0.28s ease;
 	}
 	.sprout-switch {
-		position: absolute;
-		right: 0;
-		top: 50%;
+		position: static;
 		display: flex;
+		flex: none;
 		gap: 0.35rem;
-		transform: translateY(-50%);
+		transform: none;
 	}
 	.sprout-nav {
 		width: 2.1rem;

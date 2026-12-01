@@ -15,21 +15,26 @@ const [root, sprout, grow] = ZONES;
 		<Header size="home" />
 		<main class="bio">
 			<div class="bio-group">
-				<p class="lead">Hi，我是 dwoduo. 一个在代码里种树的人.</p>
-				<p>白天，把模型塞进小小的端侧；闲暇，把日子揉进几行代码.</p>
+				<p class="lead">
+					Hi，我是 dwoduo。一个在代码里种树的人。<br />
+					白天，把模型塞进小小的端侧；闲暇，把日子揉进几行代码。
+				</p>
 			</div>
 			<div class="bio-group">
-				<p>心里有很多还没成型的念头，和一个模糊的梦.它们像种子一样，正埋在土里.</p>
-				<p>所以，我会把做过的项目、走过的路，还有一些碎碎念，一点点搬到这里.</p>
-				<p>然后一边记录，一边等它们扎根，发芽，野蛮生长.</p>
+				<p>
+					心里有很多还没成型的念头，和一个模糊的梦。它们像种子一样，正埋在土里。<br />
+					所以，我会把做过的项目、走过的路，还有一些碎碎念，一点点搬到这里。<br />
+					然后一边记录，一边等它们扎根，发芽，野蛮生长。
+				</p>
 			</div>
 			<div class="motto-wrap">
 				<p class="motto">
-					Take <a class="zone-link zone-root" href="/root/" data-tip={root.tip} title={root.tip}>root</a>,<a
+					Take <a class="zone-link zone-root" href="/root/" data-tip={root.tip} title={root.tip}>root</a>,
+					<a
 						class="zone-link zone-sprout"
 						href="/sprout/"
 						data-tip={sprout.tip}
-						title={sprout.tip}>sprout</a>,and then <a
+						title={sprout.tip}>sprout</a>, and then <a
 						class="zone-link zone-grow"
 						href="/grow/"
 						data-tip={grow.tip}
@@ -105,19 +110,19 @@ const [root, sprout, grow] = ZONES;
 		font-family: "LXGW WenKai Screen", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
 	}
 	.lead {
-		margin-bottom: 0;
+		margin: 0;
 		color: #333333;
 		font-size: 1.1rem;
-		line-height: 1.7;
+		line-height: 1.45;
 	}
 	.bio p {
-		margin-bottom: 0;
+		margin: 0;
 		color: #555555;
 		font-size: 1.1rem;
-		line-height: 1.7;
+		line-height: 1.45;
 	}
 	.bio-group + .bio-group {
-		margin-top: 1.6rem;
+		margin-top: 1.55rem;
 	}
 	.motto-wrap {
 		position: relative;
@@ -133,8 +138,8 @@ const [root, sprout, grow] = ZONES;
 	}
 	.zone-link {
 		display: inline-block;
-		padding: 0.02em 0.38em;
-		border-radius: 0.35em;
+		padding: 0;
+		border-radius: 0;
 		color: #6b6b6b;
 		background: transparent;
 		text-decoration: underline;
@@ -144,10 +149,9 @@ const [root, sprout, grow] = ZONES;
 		text-underline-offset: 8px;
 		text-decoration-thickness: 1.5px;
 		cursor: pointer;
-		transform: translateY(0) scale(1);
+		transform: translateY(0);
 		transition:
 			color 0.22s ease,
-			background-color 0.22s ease,
 			text-decoration-color 0.22s ease,
 			text-decoration-style 0.22s ease,
 			transform 0.2s ease,
@@ -156,13 +160,14 @@ const [root, sprout, grow] = ZONES;
 	}
 	.zone-link:hover,
 	.zone-link:focus-visible {
+		background: transparent;
 		text-decoration-style: solid;
-		transform: translateY(-2px) scale(1.04);
+		transform: translateY(-1px);
 		text-underline-offset: 11px;
 		filter: brightness(1.08);
 	}
 	.zone-link:active {
-		transform: translateY(0) scale(0.96);
+		transform: translateY(0);
 		filter: brightness(0.96);
 	}
 	.zone-link:focus-visible {
@@ -198,19 +203,19 @@ const [root, sprout, grow] = ZONES;
 	.zone-root:hover,
 	.zone-root:focus-visible {
 		color: var(--rootAccent);
-		background: color-mix(in srgb, var(--rootAccent) 14%, transparent);
+		background: transparent;
 		text-decoration-color: var(--rootAccent);
 	}
 	.zone-sprout:hover,
 	.zone-sprout:focus-visible {
 		color: var(--sproutAccent);
-		background: color-mix(in srgb, var(--sproutAccent) 14%, transparent);
+		background: transparent;
 		text-decoration-color: var(--sproutAccent);
 	}
 	.zone-grow:hover,
 	.zone-grow:focus-visible {
 		color: var(--growAccent);
-		background: color-mix(in srgb, var(--growAccent) 14%, transparent);
+		background: transparent;
 		text-decoration-color: var(--growAccent);
 	}
 	@media (prefers-reduced-motion: reduce) {
