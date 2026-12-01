@@ -32,7 +32,7 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 					<div class="sprout-board" data-section="chat">
 						<div class="sprout-bar">
 							<div class="sprout-title-slot">
-								<p class="sprout-title" data-sprout-title>Daily life</p>
+								<p class="sprout-title" data-sprout-title>Chatting</p>
 							</div>
 							<div class="sprout-switch">
 								<button type="button" class="sprout-nav" data-dir="prev" aria-label="上一个板块">‹</button>
@@ -41,7 +41,7 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 						</div>
 						<div class="sprout-viewport">
 							<div class="sprout-track">
-								<section class="sprout-pane" data-pane="chat" aria-label="Daily life">
+								<section class="sprout-pane" data-pane="chat" aria-label="Chatting">
 									<article class="chat-note">
 										<h2><span class="chat-dot" aria-hidden="true"></span>Animation</h2>
 										<p>
@@ -95,40 +95,53 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 												<strong class="work-entry__title">网捕无人机机载主视觉链路</strong>
 												<time class="chat-date" datetime="2026-02/2026-12">2026.02 — 2026.12</time>
 											</header>
-											<p class="work-entry__sub">感知层面 / 核心算法与部署</p>
-											<p class="work-entry__body">
-												从源头到落地，打通了完整的视觉链路：
-												<span class="work-entry__flow"
-													>数据采集与标注<span class="work-entry__sep" aria-hidden="true">·</span
-													>模型架构融合<span class="work-entry__sep" aria-hidden="true">·</span
-													>模型训练<span class="work-entry__sep" aria-hidden="true">·</span
-													>端侧部署推理<span class="work-entry__sep" aria-hidden="true">·</span
-													>端侧性能优化<span class="work-entry__sep" aria-hidden="true">·</span
-													>跟踪算法</span
-												>
-											</p>
+											<p class="work-entry__sub">感知层面 · 核心算法与部署</p>
+											<p class="work-entry__lead">从源头到落地，打通完整的视觉链路：</p>
+											<div class="work-flow" role="list" aria-label="视觉链路流程">
+												<span class="work-flow__step" role="listitem">数据采集与标注</span>
+												<span class="work-flow__arrow" aria-hidden="true">→</span>
+												<span class="work-flow__step" role="listitem">模型架构融合</span>
+												<span class="work-flow__arrow" aria-hidden="true">→</span>
+												<span class="work-flow__step" role="listitem">模型训练</span>
+												<span class="work-flow__arrow" aria-hidden="true">→</span>
+												<span class="work-flow__step" role="listitem">端侧部署推理</span>
+												<span class="work-flow__arrow" aria-hidden="true">→</span>
+												<span class="work-flow__step" role="listitem">端侧性能优化</span>
+												<span class="work-flow__arrow" aria-hidden="true">→</span>
+												<span class="work-flow__step" role="listitem">跟踪算法</span>
+											</div>
 										</div>
-										<p>
+										<p class="work-entry__notes">
+											<span class="work-entry__notes-label">实机演示：</span>
 											<a
-												class="chat-link"
+												class="work-demo-link"
 												href="https://www.xiaohongshu.com/discovery/item/68c946c1000000001300e096?source=webshare&xhsshare=pc_web&xsec_token=ABPSrG_xshdoRohmujqtZh2EAmQJlm8cm7XGhSbNHpXRA=&xsec_source=pc_share"
 												target="_blank"
-												rel="noopener noreferrer">xiaohongshu.com/discovery/item/68c946c1000000001300e096</a><br />
+												rel="noopener noreferrer">01 动态目标拦截实测 (小红书) ↗</a>
 											<a
-												class="chat-link"
+												class="work-demo-link"
 												href="https://www.xiaohongshu.com/discovery/item/68d9f970000000001302a725?source=webshare&xhsshare=pc_web&xsec_token=CBwe4jJT561-N7tUgpDxglvRAeohelnkS_jNrP2BWtbUo=&xsec_source=pc_share"
 												target="_blank"
-												rel="noopener noreferrer">xiaohongshu.com/discovery/item/68d9f970000000001302a725</a>
+												rel="noopener noreferrer">02 户外网捕实测 (小红书) ↗</a>
 										</p>
 									</article>
 								</section>
 								<section class="sprout-pane" data-pane="travel" aria-label="Experience">
 									<article class="chat-note is-concert">
 										<h2><span class="chat-dot" aria-hidden="true"></span>Concert</h2>
-										<p>
-											人生第一次演唱会献给汪苏泷，杭州大莲花站，氛围很棒.
-											<time class="chat-date" datetime="2026-11-27">2026.11.27</time>
-										</p>
+										<div class="concert-entry">
+											<header class="concert-entry__head">
+												<strong class="concert-entry__title">汪苏泷演唱会 · 杭州大莲花站</strong>
+												<time class="chat-date" datetime="2026-11-27">2026.11.27</time>
+											</header>
+											<p class="concert-entry__tags">
+												<span>#人生第一场演唱会</span>
+												<span>#现场实录</span>
+											</p>
+											<p class="concert-entry__desc">
+												人生的第一场演唱会献给了汪苏泷，大莲花的现场氛围很棒.
+											</p>
+										</div>
 										<div class="vx-album" data-count="5">
 											<button type="button" class="vx-album-toggle" aria-expanded="false">
 												展开 5
@@ -202,7 +215,7 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 				const buttons = board.querySelectorAll(".sprout-nav");
 				const order = ["chat", "work", "travel"] as const;
 				const titles = {
-					chat: "Daily life",
+					chat: "Chatting",
 					work: "Work",
 					travel: "Experience",
 				} as const;
@@ -535,12 +548,6 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 	.chat-note.is-concert .vx-album-toggle:hover {
 		background: color-mix(in srgb, #E07A9C 28%, #fff 72%);
 	}
-	.chat-note.is-concert > p:has(.chat-date) {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 1rem;
-	}
 	.chat-date {
 		margin-left: auto;
 		flex-shrink: 0;
@@ -551,8 +558,50 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 	.chat-note.is-concert .chat-date {
 		color: #E07A9C;
 	}
+	.concert-entry {
+		margin: 0 0 1.15em;
+	}
+	.concert-entry__head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 1rem;
+		font-size: 1em;
+		line-height: 1.75;
+	}
+	.concert-entry__title {
+		font-size: 1em;
+		font-weight: 700;
+		line-height: 1.75;
+	}
+	.chat-note.is-concert .concert-entry__tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem 0.85rem;
+		margin: 0;
+		font-size: 1em;
+		line-height: 1.75;
+		color: color-mix(in srgb, #E07A9C 62%, #fff 38%);
+	}
+	.chat-note.is-concert .concert-entry__desc {
+		margin: 0;
+		font-style: italic;
+		font-size: 1em;
+		line-height: 1.75;
+		color: #E07A9C;
+	}
 	.work-entry {
 		margin: 0 0 1.5em;
+	}
+	.work-entry__head,
+	.work-entry__title,
+	.chat-note .work-entry__sub,
+	.chat-note .work-entry__lead,
+	.work-flow,
+	.work-flow__step,
+	.work-flow__arrow {
+		font-size: 1em;
+		line-height: 1.75;
 	}
 	.work-entry__head {
 		display: flex;
@@ -560,28 +609,93 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		justify-content: space-between;
 		gap: 1rem;
 	}
+	.work-entry__head .chat-date {
+		color: #767676;
+		font-size: 1em;
+	}
 	.work-entry__title {
-		font-size: inherit;
 		font-weight: 700;
-		line-height: inherit;
 	}
-	.work-entry__sub {
-		margin: 0.25em 0 0.9em;
-		font-style: italic;
-		opacity: 0.78;
-	}
-	.work-entry__body {
+	.chat-note .work-entry__sub,
+	.chat-note .work-entry__lead {
 		margin: 0;
-		line-height: 1.35;
+		font-style: italic;
+		color: #767676;
 	}
-	.work-entry__flow {
-		display: block;
-		margin-top: 0;
-		line-height: inherit;
+	.chat-note .work-entry__sub {
+		margin-top: 0.25em;
 	}
-	.work-entry__sep {
-		margin: 0 0.65em;
-		opacity: 0.45;
+	.work-flow {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 0.45rem;
+		row-gap: 0;
+		margin: 0;
+	}
+	.work-flow__step {
+		color: #2f3030;
+		white-space: nowrap;
+	}
+	.work-flow__arrow {
+		color: #b5b5b5;
+	}
+	.work-entry__notes {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.35rem 0.85rem;
+		margin: 1.15em 0 0;
+		color: #2f3030;
+		font-size: 1em;
+	}
+	.work-entry__notes-label {
+		font-weight: 400;
+		font-style: italic;
+		color: #2f3030;
+	}
+	.chat-note a.work-demo-link {
+		display: inline-block;
+		color: var(--sprout);
+		font-weight: 400;
+		text-decoration: underline;
+		text-decoration-skip-ink: none;
+		text-underline-offset: 0.35em;
+		text-decoration-thickness: 2px;
+		overflow-wrap: normal;
+		word-break: normal;
+		transform: translateX(0);
+		transition:
+			transform 0.2s ease,
+			text-underline-offset 0.2s ease,
+			filter 0.2s ease;
+	}
+	.chat-note a.work-demo-link:hover,
+	.chat-note a.work-demo-link:focus-visible {
+		transform: translateX(-3px);
+		text-underline-offset: 0.5em;
+		filter: brightness(1.08);
+		opacity: 1;
+	}
+	.chat-note a.work-demo-link:active {
+		transform: translateX(-1px) scale(0.97);
+		filter: brightness(0.96);
+	}
+	.chat-note a.work-demo-link:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: 4px;
+		border-radius: 2px;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.chat-note a.work-demo-link {
+			transition: none;
+		}
+		.chat-note a.work-demo-link:hover,
+		.chat-note a.work-demo-link:focus-visible,
+		.chat-note a.work-demo-link:active {
+			transform: none;
+			filter: none;
+		}
 	}
 	.chat-note p {
 		margin: 0 0 1.5em;
