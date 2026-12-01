@@ -8,6 +8,77 @@ const isHome = size === "home";
 ---
 
 <header>
+	{
+		isHome && (
+			<>
+				<div class="status-bar">
+					<span class="status-location"><span class="status-dot" aria-hidden="true"></span>Hangzhou · Embedded AI</span>
+					<nav class="status-social" aria-label="外部主页链接">
+						<a
+							class="status-link status-link--github"
+							href="https://github.com/ENE-duo"
+							target="_blank"
+							rel="noopener noreferrer"
+							aria-label="GitHub">
+							<svg aria-hidden="true" viewBox="0 0 16 16" width="18" height="18">
+								<path
+									fill="currentColor"
+									fill-rule="evenodd"
+									d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8Z"
+								/>
+							</svg>
+						</a>
+						<a
+							class="status-link status-link--bilibili"
+							href="https://space.bilibili.com/286068383"
+							target="_blank"
+							rel="noopener noreferrer"
+							aria-label="B站">
+							<svg
+								aria-hidden="true"
+								viewBox="0 0 24 24"
+								width="18"
+								height="18"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.7"
+								stroke-linecap="round"
+								stroke-linejoin="round">
+								<path d="M7 3.6 9.4 6" />
+								<path d="M17 3.6 14.6 6" />
+								<rect x="3" y="6" width="18" height="13.4" rx="3.2" />
+								<path d="M8.3 11v3" />
+								<path d="M15.7 11v3" />
+							</svg>
+						</a>
+						<a
+							class="status-link status-link--xhs"
+							href="https://www.xiaohongshu.com/user/profile/6725caeb000000001c018fd7?tab=note"
+							target="_blank"
+							rel="noopener noreferrer"
+							aria-label="小红书">
+							<svg
+								aria-hidden="true"
+								viewBox="0 0 24 24"
+								width="18"
+								height="18"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.7"
+								stroke-linecap="round"
+								stroke-linejoin="round">
+								<rect x="4" y="3.5" width="16" height="17" rx="2.4" />
+								<path d="M8 8.2h5" />
+								<path d="M8 12h8" />
+								<path d="M8 15.8h8" />
+							</svg>
+						</a>
+					</nav>
+				</div>
+				<hr class="status-rule" />
+			</>
+		)
+	}
 	<a class:list={["identity", isHome && "is-home"]} href="/">
 		<img src="/avatar.jpg" alt="" width={isHome ? 96 : 60} height={isHome ? 96 : 60} />
 		<span>
@@ -28,6 +99,74 @@ const isHome = size === "home";
 		box-sizing: border-box;
 		background: transparent;
 		box-shadow: none;
+	}
+	.status-bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		max-width: 680px;
+		margin: 0 0 1.1rem;
+		color: #8a8a8a;
+		font-size: 0.92em;
+		letter-spacing: 0.02em;
+	}
+	.status-dot {
+		display: inline-block;
+		width: 0.4em;
+		height: 0.4em;
+		margin-right: 0.55em;
+		border-radius: 50%;
+		background: #b5b5b5;
+		vertical-align: middle;
+	}
+	.status-social {
+		display: flex;
+		align-items: center;
+		gap: 0.95rem;
+	}
+	.status-link {
+		display: inline-flex;
+		color: #a8a8a8;
+		line-height: 0;
+		transition:
+			color 0.2s ease,
+			transform 0.2s ease;
+	}
+	.status-link:hover,
+	.status-link:focus-visible {
+		transform: translateY(-2px);
+	}
+	.status-link:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: 3px;
+		border-radius: 3px;
+	}
+	.status-link--github:hover,
+	.status-link--github:focus-visible {
+		color: #24292e;
+	}
+	.status-link--bilibili:hover,
+	.status-link--bilibili:focus-visible {
+		color: #fb7299;
+	}
+	.status-link--xhs:hover,
+	.status-link--xhs:focus-visible {
+		color: #ff2442;
+	}
+	.status-rule {
+		max-width: 680px;
+		margin: 0 0 1.5rem;
+		border: 0;
+		border-top: 1.5px solid #ececec;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.status-link {
+			transition: none;
+		}
+		.status-link:hover,
+		.status-link:focus-visible {
+			transform: none;
+		}
 	}
 	.identity {
 		display: flex;

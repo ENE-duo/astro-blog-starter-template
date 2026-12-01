@@ -14,11 +14,15 @@ const [root, sprout, grow] = ZONES;
 	<body>
 		<Header size="home" />
 		<main class="bio">
-			<p class="lead">Hi，我是 dwoduo. 一个在代码里种树的人.</p>
-			<p>白天，把模型塞进小小的端侧；闲暇，把日子揉进几行代码.</p>
-			<p>心里有很多还没成型的念头，和一个模糊的梦.它们像种子一样，正埋在土里.</p>
-			<p>所以，我会把做过的项目、走过的路，还有一些碎碎念，一点点搬到这里.</p>
-			<p>然后一边记录，一边等它们扎根，发芽，野蛮生长.</p>
+			<div class="bio-group">
+				<p class="lead">Hi，我是 dwoduo. 一个在代码里种树的人.</p>
+				<p>白天，把模型塞进小小的端侧；闲暇，把日子揉进几行代码.</p>
+			</div>
+			<div class="bio-group">
+				<p>心里有很多还没成型的念头，和一个模糊的梦.它们像种子一样，正埋在土里.</p>
+				<p>所以，我会把做过的项目、走过的路，还有一些碎碎念，一点点搬到这里.</p>
+				<p>然后一边记录，一边等它们扎根，发芽，野蛮生长.</p>
+			</div>
 			<div class="motto-wrap">
 				<p class="motto">
 					Take <a class="zone-link zone-root" href="/root/" data-tip={root.tip} title={root.tip}>root</a>,<a
@@ -107,10 +111,13 @@ const [root, sprout, grow] = ZONES;
 		line-height: 1.7;
 	}
 	.bio p {
-		margin-bottom: 14px;
+		margin-bottom: 0;
 		color: #555555;
 		font-size: 1.1rem;
 		line-height: 1.7;
+	}
+	.bio-group + .bio-group {
+		margin-top: 1.6rem;
 	}
 	.motto-wrap {
 		position: relative;
@@ -126,19 +133,30 @@ const [root, sprout, grow] = ZONES;
 	}
 	.zone-link {
 		display: inline-block;
+		padding: 0.02em 0.38em;
+		border-radius: 0.35em;
+		color: #6b6b6b;
+		background: transparent;
 		text-decoration: underline;
 		text-decoration-skip-ink: none;
+		text-decoration-style: dotted;
+		text-decoration-color: #c7c7c7;
 		text-underline-offset: 8px;
-		text-decoration-thickness: 2px;
+		text-decoration-thickness: 1.5px;
 		cursor: pointer;
 		transform: translateY(0) scale(1);
 		transition:
+			color 0.22s ease,
+			background-color 0.22s ease,
+			text-decoration-color 0.22s ease,
+			text-decoration-style 0.22s ease,
 			transform 0.2s ease,
 			text-underline-offset 0.2s ease,
 			filter 0.2s ease;
 	}
 	.zone-link:hover,
 	.zone-link:focus-visible {
+		text-decoration-style: solid;
 		transform: translateY(-2px) scale(1.04);
 		text-underline-offset: 11px;
 		filter: brightness(1.08);
@@ -177,14 +195,23 @@ const [root, sprout, grow] = ZONES;
 			opacity: 0;
 		}
 	}
-	.zone-root {
+	.zone-root:hover,
+	.zone-root:focus-visible {
 		color: var(--rootAccent);
+		background: color-mix(in srgb, var(--rootAccent) 14%, transparent);
+		text-decoration-color: var(--rootAccent);
 	}
-	.zone-sprout {
+	.zone-sprout:hover,
+	.zone-sprout:focus-visible {
 		color: var(--sproutAccent);
+		background: color-mix(in srgb, var(--sproutAccent) 14%, transparent);
+		text-decoration-color: var(--sproutAccent);
 	}
-	.zone-grow {
+	.zone-grow:hover,
+	.zone-grow:focus-visible {
 		color: var(--growAccent);
+		background: color-mix(in srgb, var(--growAccent) 14%, transparent);
+		text-decoration-color: var(--growAccent);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.zone-link {
@@ -219,5 +246,14 @@ const [root, sprout, grow] = ZONES;
 		max-height: 2.4em;
 		opacity: 1;
 		transform: translateY(0);
+	}
+	.bio p.zone-hint.zone-root {
+		color: var(--rootAccent);
+	}
+	.bio p.zone-hint.zone-sprout {
+		color: var(--sproutAccent);
+	}
+	.bio p.zone-hint.zone-grow {
+		color: var(--growAccent);
 	}
 </style>
