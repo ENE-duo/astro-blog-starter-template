@@ -1,13 +1,18 @@
 ---
+import { ZONES } from "../consts";
+
 interface Props {
 	size?: "home" | "default";
+	activeZone?: (typeof ZONES)[number]["slug"];
+	zoneAccent?: string;
 }
 
-const { size = "default" } = Astro.props;
+const { size = "default", activeZone, zoneAccent } = Astro.props;
 const isHome = size === "home";
+const showZoneTabs = Boolean(activeZone);
 ---
 
-<header>
+<header class:list={[showZoneTabs && "has-zone-nav"]}>
 	{
 		isHome && (
 			<>
@@ -79,13 +84,29 @@ const isHome = size === "home";
 			</>
 		)
 	}
-	<a class:list={["identity", isHome && "is-home"]} href="/">
-		<img src="/avatar.jpg" alt="" width={isHome ? 96 : 60} height={isHome ? 96 : 60} />
-		<span>
-			<strong>dwoduo</strong>
-			<small>嵌入式 AI 算法 · 端侧性能优化</small>
-		</span>
-	</a>
+	<div class="identity-row">
+		<a class:list={["identity", isHome && "is-home"]} href="/">
+			<img src="/avatar.jpg" alt="" width={isHome ? 96 : 60} height={isHome ? 96 : 60} />
+			<span>
+				<strong>dwoduo</strong>
+				<small>嵌入式 AI 算法 · 端侧性能优化</small>
+			</span>
+		</a>
+		{
+			showZoneTabs && (
+				<nav class="zone-tabs" aria-label="分区切换" style={`--zoneAccent: ${zoneAccent}`}>
+					{ZONES.map((item) => (
+						<a
+							class:list={["zone-tab", item.slug === activeZone && "is-active"]}
+							href={`/${item.slug}/`}
+							aria-current={item.slug === activeZone ? "page" : undefined}>
+							{item.title}
+						</a>
+					))}
+				</nav>
+			)
+		}
+	</div>
 </header>
 
 <style>
@@ -99,6 +120,9 @@ const isHome = size === "home";
 		box-sizing: border-box;
 		background: transparent;
 		box-shadow: none;
+	}
+	header.has-zone-nav {
+		margin-bottom: 0;
 	}
 	.status-bar {
 		display: flex;
@@ -170,6 +194,12 @@ const isHome = size === "home";
 			transform: none;
 		}
 	}
+	.identity-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1.25rem;
+	}
 	.identity {
 		display: flex;
 		align-items: center;
@@ -213,5 +243,46 @@ const isHome = size === "home";
 		margin-top: 0.2rem;
 		color: #555555;
 		font-size: 1.1rem;
+	}
+	.zone-tabs {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 0.55rem;
+		margin-left: auto;
+		padding-right: 0;
+	}
+	.zone-tab {
+		color: #b0b0b0;
+		font-size: 0.98em;
+		font-weight: 600;
+		letter-spacing: 0.02em;
+		line-height: 1;
+		text-decoration: none;
+		transition: color 0.2s ease;
+	}
+	.zone-tab + .zone-tab::before {
+		content: "·";
+		margin-right: 0.55rem;
+		color: #d0d0d0;
+		font-weight: 400;
+	}
+	.zone-tab:hover,
+	.zone-tab:focus-visible {
+		color: #777;
+	}
+	.zone-tab.is-active {
+		color: var(--zoneAccent);
+	}
+	.zone-tab:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: 3px;
+		border-radius: 2px;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.zone-tab {
+			transition: none;
+		}
 	}
 </style>
