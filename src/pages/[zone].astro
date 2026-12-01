@@ -42,49 +42,65 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 						<div class="sprout-viewport">
 							<div class="sprout-track">
 								<section class="sprout-pane" data-pane="chat" aria-label="Chatting">
+									<div class="chat-about">
+										<p>
+											关于我：双非本科、大四毕业，目前在杭州.在一家做低空经济的公司写边缘 AI 算法.性格随和，话不多但想法多.业余也在和朋友做一些开源项目.这里是碎碎念区，偶尔更新日常和想法.
+										</p>
+									</div>
+									<hr class="chat-rule chat-rule--solid" />
 									<article class="chat-note">
 										<h2><span class="chat-dot" aria-hidden="true"></span>Animation</h2>
-										<p>
-											对我影响很深的动画是《FLCL》.短短六集 OVA，像一首青春期狂想曲，讲一个男孩笨拙地走向成长.它的全称 Fooly Cooly
-											就是注脚——直译过来，叫「愚蠢的帅气」.<a
-												class="chat-link"
-												href="https://www.bilibili.com/video/BV1cW17zSESK/"
-												target="_blank"
-												rel="noopener noreferrer">bilibili.com/video/BV1cW17zSESK</a>
-										</p>
-										<div class="chat-pics" aria-label="FLCL 截图">
-											<img
-												src="/images/flcl-silhouette.png"
-												alt="FLCL：少年与贝斯的剪影"
-												width="640"
-												height="400"
-												loading="lazy"
-												decoding="async"
-											/>
-											<img
-												src="/images/flcl-mamimi.png"
-												alt="FLCL：真美美与相机"
-												width="640"
-												height="400"
-												loading="lazy"
-												decoding="async"
-											/>
-											<img
-												src="/images/flcl-canti.png"
-												alt="FLCL：直人与坎蒂"
-												width="640"
-												height="400"
-												loading="lazy"
-												decoding="async"
-											/>
+										<div class="chat-update">
+											<time class="chat-date chat-update__date" datetime="2026-11">2026.11</time>
+											<p class="chat-update__text">最近在追童年回忆：《飞天小女警 Z》.</p>
+											<p class="chat-update__action">
+												<a
+													class="chat-action"
+													href="https://www.bilibili.com/video/BV1vLnq6JEjr/"
+													target="_blank"
+													rel="noopener noreferrer">B站观看 ↗</a>
+											</p>
 										</div>
-										<p>
-											2026 年 11 月在看的动画是飞天小女警 Z，我的童年回忆：<a
-												class="chat-link"
-												href="https://www.bilibili.com/video/BV1vLnq6JEjr/"
-												target="_blank"
-												rel="noopener noreferrer">bilibili.com/video/BV1vLnq6JEjr</a>
-										</p>
+										<hr class="chat-rule chat-rule--dashed" />
+										<div class="chat-update">
+											<p class="chat-update__text">
+												对我影响很深的动画是《FLCL》.短短六集 OVA，像一首青春期狂想曲，讲一个男孩笨拙地走向成长.它的全称 Fooly Cooly
+												就是注脚——直译过来，叫「愚蠢的帅气」.
+											</p>
+											<p class="chat-update__action">
+												<a
+													class="chat-action"
+													href="https://www.bilibili.com/video/BV1cW17zSESK/"
+													target="_blank"
+													rel="noopener noreferrer">B站相关剪辑 ↗</a>
+											</p>
+											<div class="chat-pics" aria-label="FLCL 剧照">
+												<img
+													src="/images/flcl-silhouette.png"
+													alt="FLCL：少年与贝斯的剪影"
+													width="640"
+													height="400"
+													loading="lazy"
+													decoding="async"
+												/>
+												<img
+													src="/images/flcl-mamimi.png"
+													alt="FLCL：真美美与相机"
+													width="640"
+													height="400"
+													loading="lazy"
+													decoding="async"
+												/>
+												<img
+													src="/images/flcl-canti.png"
+													alt="FLCL：直人与坎蒂"
+													width="640"
+													height="400"
+													loading="lazy"
+													decoding="async"
+												/>
+											</div>
+										</div>
 									</article>
 								</section>
 								<section class="sprout-pane" data-pane="work" aria-label="Work">
@@ -265,6 +281,18 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 					syncButtons(order.indexOf(board.getAttribute("data-section") as (typeof order)[number]));
 					const outX = dir === "next" ? "-1.1rem" : "1.1rem";
 					const inX = dir === "next" ? "1.1rem" : "-1.1rem";
+					let finished = false;
+					let safetyTimer = 0;
+
+					const finish = () => {
+						if (finished) return;
+						finished = true;
+						window.clearTimeout(safetyTimer);
+						clearMotion(title);
+						clearMotion(viewport);
+						busy = false;
+						syncButtons(order.indexOf(section));
+					};
 
 					const fadePair = (x: string, opacity: string) => {
 						title.classList.add("is-sliding");
@@ -275,11 +303,22 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 						viewport.style.opacity = opacity;
 					};
 
-					fadePair(outX, "0");
+					const waitOpacity = (el: HTMLElement, fn: () => void) => {
+						const onEnd = (event: TransitionEvent) => {
+							if (event.target !== el || event.propertyName !== "opacity") return;
+							el.removeEventListener("transitionend", onEnd);
+							fn();
+						};
+						el.addEventListener("transitionend", onEnd);
+					};
 
-					const onOut = (event: TransitionEvent) => {
-						if (event.target !== viewport || event.propertyName !== "opacity") return;
-						viewport.removeEventListener("transitionend", onOut);
+					safetyTimer = window.setTimeout(() => {
+						applySection(section);
+						finish();
+					}, 700);
+
+					fadePair(outX, "0");
+					waitOpacity(viewport, () => {
 						applySection(section);
 						title.classList.remove("is-sliding");
 						viewport.classList.remove("is-sliding");
@@ -288,19 +327,11 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 						viewport.style.transform = `translateX(${inX})`;
 						viewport.style.opacity = "0";
 						void viewport.offsetWidth;
-						fadePair("0", "1");
-
-						const onIn = (inner: TransitionEvent) => {
-							if (inner.target !== viewport || inner.propertyName !== "opacity") return;
-							viewport.removeEventListener("transitionend", onIn);
-							clearMotion(title);
-							clearMotion(viewport);
-							busy = false;
-							syncButtons(order.indexOf(section));
-						};
-						viewport.addEventListener("transitionend", onIn);
-					};
-					viewport.addEventListener("transitionend", onOut);
+						requestAnimationFrame(() => {
+							fadePair("0", "1");
+							waitOpacity(viewport, finish);
+						});
+					});
 				};
 
 				const go = (dir: "prev" | "next") => {
@@ -529,6 +560,72 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		padding-right: 1.25rem;
 		box-sizing: border-box;
 	}
+	.chat-about {
+		margin: 0 0 1.25rem;
+		color: #767676;
+		font-size: 1em;
+		line-height: 1.75;
+	}
+	.chat-about p {
+		margin: 0;
+	}
+	.chat-rule {
+		margin: 0 0 1.5rem;
+		border: 0;
+	}
+	.chat-rule--solid {
+		border-top: 1px solid #eaeaea;
+	}
+	.chat-rule--dashed {
+		margin: 1.25rem 0;
+		border-top: 1px dashed #e6e6e6;
+	}
+	.chat-update .chat-date.chat-update__date {
+		display: inline-block;
+		margin: 0 0 0.35em;
+		margin-left: 0;
+		color: #767676;
+		font-size: 1em;
+	}
+	.chat-note .chat-update__text,
+	.chat-note .chat-update__action {
+		margin: 0 0 0.65em;
+	}
+	.chat-note .chat-update__text {
+		color: rgb(var(--black));
+		font-weight: 400;
+	}
+	.chat-note .chat-update__action {
+		margin-bottom: 0.85em;
+	}
+	.chat-note a.chat-action {
+		display: inline-block;
+		color: var(--sprout);
+		font-weight: 400;
+		text-decoration: underline;
+		text-decoration-skip-ink: none;
+		text-underline-offset: 0.35em;
+		text-decoration-thickness: 2px;
+		overflow-wrap: normal;
+		word-break: normal;
+		transition:
+			text-underline-offset 0.2s ease,
+			filter 0.2s ease;
+	}
+	.chat-note a.chat-action:hover,
+	.chat-note a.chat-action:focus-visible {
+		text-underline-offset: 0.5em;
+		filter: brightness(1.08);
+		opacity: 1;
+	}
+	.chat-note a.chat-action:active {
+		filter: brightness(0.96);
+	}
+	.chat-note a.chat-action:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: 4px;
+		border-radius: 2px;
+	}
 	.chat-note {
 		color: #2f3030;
 		font-size: 1em;
@@ -634,7 +731,7 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		margin: 0;
 	}
 	.work-flow__step {
-		color: #2f3030;
+		color: rgb(var(--black));
 		white-space: nowrap;
 	}
 	.work-flow__arrow {
@@ -664,21 +761,17 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		text-decoration-thickness: 2px;
 		overflow-wrap: normal;
 		word-break: normal;
-		transform: translateX(0);
 		transition:
-			transform 0.2s ease,
 			text-underline-offset 0.2s ease,
 			filter 0.2s ease;
 	}
 	.chat-note a.work-demo-link:hover,
 	.chat-note a.work-demo-link:focus-visible {
-		transform: translateX(-3px);
 		text-underline-offset: 0.5em;
 		filter: brightness(1.08);
 		opacity: 1;
 	}
 	.chat-note a.work-demo-link:active {
-		transform: translateX(-1px) scale(0.97);
 		filter: brightness(0.96);
 	}
 	.chat-note a.work-demo-link:focus-visible {
@@ -693,7 +786,6 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		.chat-note a.work-demo-link:hover,
 		.chat-note a.work-demo-link:focus-visible,
 		.chat-note a.work-demo-link:active {
-			transform: none;
 			filter: none;
 		}
 	}
@@ -708,7 +800,17 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		grid-template-columns: 1fr 1fr 1fr;
 		gap: 0.65rem;
 		width: min(100%, 42rem);
-		margin: -0.35em 0 1.5em;
+		margin: 0.15em 0 0;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.chat-note a.chat-action {
+			transition: none;
+		}
+		.chat-note a.chat-action:hover,
+		.chat-note a.chat-action:focus-visible,
+		.chat-note a.chat-action:active {
+			filter: none;
+		}
 	}
 	.chat-pics img {
 		display: block;
