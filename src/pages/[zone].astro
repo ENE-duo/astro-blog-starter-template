@@ -62,13 +62,50 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 													target="_blank"
 													rel="noopener noreferrer">B站观看 ↗</a>
 											</p>
+											<div class="chat-pics chat-pics--ppgz" aria-label="飞天小女警 Z 剧照">
+												<img
+													src="/images/ppgz/01-blossom.png"
+													alt="飞天小女警 Z：赤堤桃子在车窗边发呆"
+													width="640"
+													height="400"
+													loading="lazy"
+													decoding="async"
+												/>
+												<img
+													src="/images/ppgz/02-bubbles.png"
+													alt="飞天小女警 Z：御行美也子与白猫站在台阶上"
+													width="640"
+													height="400"
+													loading="lazy"
+													decoding="async"
+												/>
+												<img
+													src="/images/ppgz/03-buttercup.png"
+													alt="飞天小女警 Z：松原薰坐在秋千上望向远处"
+													width="640"
+													height="400"
+													loading="lazy"
+													decoding="async"
+												/>
+												<img
+													src="/images/ppgz/04-group.jpg"
+													alt="飞天小女警 Z：三人与伙伴在黄昏城景前合影"
+													width="640"
+													height="400"
+													loading="lazy"
+													decoding="async"
+												/>
+											</div>
+											<p class="chat-update__caption">
+												图左至右：花花（甜食控元气队长） · 泡泡（天然呆温柔系） · 毛毛（酷飒运动少女）
+											</p>
 										</div>
 										<hr class="chat-rule chat-rule--dashed" />
 										<div class="chat-update">
 											<p class="chat-update__text">
 												补充一篇 Netflix 冷门佳作，《希尔达》。最初完全是被它浓郁的北欧绘本画风吸引的，低饱和度的配色看着特别舒服。本来以为只是部轻松的儿童冒险片，结果越看越上头。它的剧情有种很独特的反差感：一边是各种脑洞清奇、甚至带点小怪诞的神秘生物日常，一边又是极其温暖治愈的成长与陪伴。如果你最近觉得生活有点枯燥，很推荐跟着这个蓝发女孩去她的奇幻世界里喘口气。
 											</p>
-											<p class="chat-update__tags">
+											<p class="chat-update__tags chat-update__tags--hilda">
 												<span>#Hilda</span>
 												<span>#北欧画风</span>
 												<span>#治愈系</span>
@@ -661,6 +698,17 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		font-style: italic;
 		line-height: 1.75;
 	}
+	.chat-note .chat-update__caption {
+		margin: 0.45em 0 0;
+		color: #9a9a9a;
+		font-size: 0.9em;
+		font-style: italic;
+		line-height: 1.55;
+	}
+	.chat-note .chat-update__tags--hilda {
+		/* Hilda sweater / boot orange-red */
+		color: #e85a2a;
+	}
 	.chat-note .chat-update__action {
 		margin-bottom: 0.85em;
 	}
@@ -867,6 +915,17 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		gap: 0.65rem;
 		width: min(100%, 42rem);
 		margin: 0.15em 0 0;
+	}
+	.chat-pics--ppgz {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 0.5rem;
+		width: 100%;
+		max-width: none;
+	}
+	.chat-pics--ppgz img {
+		aspect-ratio: 4 / 3;
+		object-fit: cover;
+		object-position: center;
 	}
 	.chat-pics--hilda {
 		grid-template-columns: 1fr 1fr;
