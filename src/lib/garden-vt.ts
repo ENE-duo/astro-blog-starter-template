@@ -1,10 +1,11 @@
 /**
- * One root VT bitmap + vertical direction tag + scroll lock.
- * No named shared layers (keeps silk / no double-axis bugs).
+ * VT direction + scroll lock.
+ * — rail: Seed↔zone (axis morph + manifesto fade)
+ * — up/down: zone↔zone (compositor cover slide)
  * Unlock ONLY after viewTransition.finished — never on after-swap.
  */
 
-export type GardenVtDir = "up" | "down";
+export type GardenVtDir = "up" | "down" | "rail";
 
 const STACK = ["grow", "sprout", "root"] as const;
 
@@ -14,9 +15,10 @@ export const zoneFromPath = (pathname: string): string => {
 	return hit ? hit[1].toLowerCase() : "home";
 };
 
-/** Grow (top) → Sprout → Root → Seed/Home (bottom). */
+/** Seed↔zone → rail; Grow→…→Seed stack → up/down. */
 export const gardenNavDir = (from: string, to: string): GardenVtDir | null => {
 	if (!from || !to || from === to) return null;
+	if (from === "home" || to === "home") return "rail";
 	const order = [...STACK, "home"] as const;
 	const fi = (order as readonly string[]).indexOf(from);
 	const ti = (order as readonly string[]).indexOf(to);

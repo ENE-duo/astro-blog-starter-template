@@ -73,7 +73,7 @@ const downHint =
 <script>
 	import { navigate } from "astro:transitions/client";
 	import { playChargeTick, playLifeTransitionSound, resetChargeSfx, targetFromUrl } from "../lib/charge-sfx";
-	import { lockGardenScroll, setGardenVt } from "../lib/garden-vt";
+	import { lockGardenScroll, setGardenVt, type GardenVtDir } from "../lib/garden-vt";
 
 	const CHARGE_MAX = 900;
 	const CHARGE_DECAY = 28;
@@ -302,7 +302,7 @@ const downHint =
 	const atBottom = () =>
 		window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
 
-	const go = (url: string, dir: "up" | "down") => {
+	const go = (url: string, dir: GardenVtDir) => {
 		if (navigating || !url) return;
 		navigating = true;
 		window.clearInterval(decayTimer);
@@ -338,7 +338,10 @@ const downHint =
 			playChargeTick(chargeDown / CHARGE_MAX);
 			wakeHint("down");
 			publishCharge();
-			if (chargeDown >= CHARGE_MAX) go(url, "down");
+			/* Root → Seed uses rail morph; other downs stay vertical */
+			if (chargeDown >= CHARGE_MAX) {
+				go(url, root.dataset.downZone === "seed" ? "rail" : "down");
+			}
 		}
 		startDecay();
 	};

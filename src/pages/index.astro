@@ -22,7 +22,7 @@ const [root, sprout, grow] = ZONES;
 		<Header size="home" />
 		<main class="garden">
 			<section class="garden-grid" aria-label="数字花园">
-				<aside class="manifesto">
+				<aside class="manifesto" transition:name="garden-manifesto" transition:animate="none">
 					<a class="manifesto-identity" href="/">
 						<img src="/avatar.jpg" alt="" width="96" height="96" />
 						<span>
@@ -194,10 +194,10 @@ const [root, sprout, grow] = ZONES;
 		if (homeNavigating || !url) return;
 		homeNavigating = true;
 		window.clearInterval(homeDecay);
-		setGardenVt("up");
+		setGardenVt("rail");
 		playLifeTransitionSound(targetFromUrl(url));
 		resetHomeCharge();
-		navigate(url, { info: { gardenVt: "up" } });
+		navigate(url, { info: { gardenVt: "rail" } });
 	};
 
 	/** Mobile: no Seed→Root overscroll charge — use Root link / axis */
