@@ -46,7 +46,7 @@ const downHint =
 		data-down-url={downTarget}
 		data-up-zone={upZone}
 		data-down-zone={downZone}
-		style={`--zoneAccent: ${accent}; --sap-down: 0; --sap-up: 0;`}
+		style={`--zoneAccent: ${accent};`}
 	>
 		<aside class="zone-rail" data-zone-rail aria-label="分区生长轴">
 			<GrowthAxis mode="zone" activeZone={activeZone} />
@@ -75,8 +75,10 @@ const downHint =
 	import { playChargeTick, playLifeTransitionSound, resetChargeSfx, targetFromUrl } from "../lib/charge-sfx";
 	import {
 		CHARGE_DECAY_PER_MS,
+		clamp01,
 		clearGardenVt,
 		clearGardenVtActive,
+		easeOutCubic,
 		lockGardenScroll,
 		markGardenVtActive,
 		recoverStuckNavigation,
@@ -98,9 +100,6 @@ const downHint =
 
 	const shell = () => document.querySelector<HTMLElement>("[data-zone-shell]");
 	const axisEl = () => document.querySelector<HTMLElement>("[data-growth-axis][data-mode='zone']");
-
-	const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
-	const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
 	/** Only while damping at edge — up shows top hint, down shows bottom */
 	const wakeHint = (dir: "up" | "down") => {
@@ -155,13 +154,9 @@ const downHint =
 		const origin = originZone ? hubForZone(nav, originZone) : active;
 		const target = hubForZone(nav, targetZone);
 		origin?.classList.add("is-charge-pulse");
-		/* Also light target with existing fill styles */
-		if (target?.classList.contains("growth-seed")) {
-			target.classList.add("is-lit", "is-charge-pulse");
-		} else if (target) {
+		if (target && target !== origin) {
 			target.classList.add("is-lit", "is-charge-pulse");
 		}
-		active?.classList.add("is-charge-pulse");
 	};
 
 	/** Geometry: active → down neighbor; active → up neighbor (no Grow→Home escape) */
@@ -225,15 +220,9 @@ const downHint =
 		const sap = nav.querySelector<HTMLElement>(".axis-sap");
 		const downStr = sapDown.toFixed(4);
 		const upStr = sapUp.toFixed(4);
-		/* Write on nav + sap — sap layer must receive vars for reading-progress juice */
-		nav.style.setProperty("--sap-down", downStr);
-		nav.style.setProperty("--sap-up", upStr);
+		/* Sap layer owns juice vars (nav/root duplicates were redundant) */
 		sap?.style.setProperty("--sap-down", downStr);
 		sap?.style.setProperty("--sap-up", upStr);
-		root.style.setProperty("--sap-down", downStr);
-		root.style.setProperty("--sap-up", upStr);
-		root.style.setProperty("--charge-up", upR.toFixed(4));
-		root.style.setProperty("--charge-down", downR.toFixed(4));
 
 		const chargingUp = upR > 0.03;
 		const chargingDown = downR > 0.03;
@@ -245,7 +234,6 @@ const downHint =
 			(accentForZone(nav, activeZone) || baseZoneAccent || "").trim() ||
 			getComputedStyle(root).getPropertyValue("--zoneAccent").trim();
 		if (originTone) {
-			nav.style.setProperty("--sap-accent", originTone);
 			nav.style.setProperty("--activeAccent", originTone);
 			sap?.style.setProperty("--sap-accent", originTone);
 			root.style.setProperty("--zoneAccent", originTone);

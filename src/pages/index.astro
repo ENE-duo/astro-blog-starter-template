@@ -83,8 +83,10 @@ const [root, sprout, grow] = ZONES;
 	import { playChargeTick, playLifeTransitionSound, resetChargeSfx, targetFromUrl } from "../lib/charge-sfx";
 	import {
 		CHARGE_DECAY_PER_MS,
+		clamp01,
 		clearGardenVt,
 		clearGardenVtActive,
+		easeOutCubic,
 		markGardenVtActive,
 		recoverStuckNavigation,
 		setGardenVt,
@@ -110,8 +112,6 @@ const [root, sprout, grow] = ZONES;
 	const homeAxis = () =>
 		document.querySelector<HTMLElement>("[data-growth-axis][data-mode='home']");
 	const atTop = () => window.scrollY <= 1;
-	const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
-	const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
 	const wakeHomeHint = () => {
 		const hint = document.querySelector<HTMLElement>("[data-home-shell] .overscroll-hint--top");
@@ -151,10 +151,8 @@ const [root, sprout, grow] = ZONES;
 		const charging = ratio > 0.03;
 		const sap = nav.querySelector<HTMLElement>(".axis-sap");
 		const upStr = ratio.toFixed(4);
-		nav.style.setProperty("--sap-up", upStr);
 		sap?.style.setProperty("--sap-up", upStr);
 		const seedTone = getComputedStyle(nav).getPropertyValue("--seedAccent").trim() || "#8a8a8a";
-		nav.style.setProperty("--sap-accent", seedTone);
 		sap?.style.setProperty("--sap-accent", seedTone);
 		if (shell) shell.style.setProperty("--zoneAccent", seedTone);
 		nav.classList.toggle("is-charging-up", charging);

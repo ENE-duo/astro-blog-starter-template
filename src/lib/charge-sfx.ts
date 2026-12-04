@@ -326,11 +326,6 @@ export const playLifeTransitionSound = (target: ZoneTarget) => {
 	});
 };
 
-/** @deprecated alias — prefer playLifeTransitionSound(target) */
-export const playChargeConfirm = (target: ZoneTarget = "home") => {
-	playLifeTransitionSound(target);
-};
-
 export const resetChargeSfx = () => {
 	lastTickRatio = -1;
 };

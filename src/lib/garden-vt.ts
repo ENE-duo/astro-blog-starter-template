@@ -8,21 +8,31 @@
 export type GardenVtDir = "up" | "down" | "rail";
 
 const STACK = ["grow", "sprout", "root"] as const;
+const GARDEN_ZONES = new Set<string>(["home", "grow", "sprout", "root"]);
 const ACTIVE = "is-garden-vt-active";
 /** If VT never finishes (cancelled click / hung nav), unstick freeze styles */
 const FREEZE_FAILSAFE_MS = 6000;
 
 let freezeFailsafe = 0;
 
+export const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+
+export const easeOutCubic = (t: number) => 1 - (1 - clamp01(t)) ** 3;
+
+/**
+ * Map pathname → garden zone id.
+ * Unknown routes return "other" (never pretend to be home — avoids false rail VT).
+ */
 export const zoneFromPath = (pathname: string): string => {
 	if (!pathname || pathname === "/") return "home";
 	const hit = pathname.match(/^\/(grow|sprout|root)\/?/i);
-	return hit ? hit[1].toLowerCase() : "home";
+	return hit ? hit[1].toLowerCase() : "other";
 };
 
-/** Seed↔zone → rail; Grow→…→Seed stack → up/down. */
+/** Seed↔zone → rail; Grow→…→Seed stack → up/down. Unknown routes → null. */
 export const gardenNavDir = (from: string, to: string): GardenVtDir | null => {
 	if (!from || !to || from === to) return null;
+	if (!GARDEN_ZONES.has(from) || !GARDEN_ZONES.has(to)) return null;
 	if (from === "home" || to === "home") return "rail";
 	const order = [...STACK, "home"] as const;
 	const fi = (order as readonly string[]).indexOf(from);
@@ -61,13 +71,12 @@ export const clearGardenVtActive = () => {
 	}
 };
 
+/** Always refresh lock offset (rapid re-nav must not keep a stale Y). */
 export const lockGardenScroll = () => {
 	if (typeof document === "undefined") return;
 	const root = document.documentElement;
-	if (root.classList.contains("is-garden-vt-lock")) return;
 	const y = window.scrollY;
 	root.style.setProperty("--garden-lock-top", `${-y}px`);
-	root.dataset.gardenLockY = String(y);
 	root.classList.add("is-garden-vt-lock");
 };
 
@@ -77,7 +86,6 @@ export const unlockGardenScroll = () => {
 	if (!root.classList.contains("is-garden-vt-lock")) return;
 	root.classList.remove("is-garden-vt-lock");
 	root.style.removeProperty("--garden-lock-top");
-	delete root.dataset.gardenLockY;
 };
 
 /** Wall-clock decay matching legacy 28 units / 32ms (refresh-rate independent). */
