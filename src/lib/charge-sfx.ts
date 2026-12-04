@@ -2,29 +2,93 @@
  * Garden charge SFX (Web Audio, no assets).
  * Pull: electronic square blips.
  * Jump: organic triangle/sine “life bloom” per zone (Zelda / ACNH feel).
+ *
+ * AudioContext starts suspended until a user gesture — we unlock early on
+ * pointer/key/wheel so the first charge tick / jump is not delayed.
  */
 
 export type ZoneTarget = "home" | "root" | "sprout" | "grow";
 
 let ctx: AudioContext | null = null;
+let unlockPromise: Promise<AudioContext | null> | null = null;
+let unlocked = false;
+let unlockBound = false;
 let lastTickAt = 0;
 let lastTickRatio = -1;
 let muted = false;
 
-const getAudioContext = (): AudioContext | null => {
+const createAudioContext = (): AudioContext | null => {
 	if (typeof window === "undefined") return null;
 	if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
 		muted = true;
 		return null;
 	}
-	if (!ctx) {
-		const AudioCtx =
-			window.AudioContext ||
-			(window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-		if (!AudioCtx) return null;
-		ctx = new AudioCtx();
+	const AudioCtx =
+		window.AudioContext ||
+		(window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+	if (!AudioCtx) return null;
+	return new AudioCtx();
+};
+
+/** Resume + silent buffer — required on Chrome/Safari before audible output. */
+export const unlockGardenAudio = (): Promise<AudioContext | null> => {
+	if (muted) return Promise.resolve(null);
+	if (unlocked && ctx?.state === "running") return Promise.resolve(ctx);
+
+	if (!unlockPromise) {
+		unlockPromise = (async () => {
+			if (!ctx) ctx = createAudioContext();
+			if (!ctx) return null;
+
+			if (ctx.state === "suspended") {
+				try {
+					await ctx.resume();
+				} catch {
+					return ctx;
+				}
+			}
+
+			/* iOS / strict autoplay: play a zero-length buffer inside the gesture turn */
+			try {
+				const buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+				const source = ctx.createBufferSource();
+				source.buffer = buffer;
+				source.connect(ctx.destination);
+				source.start(0);
+			} catch {
+				/* ignore */
+			}
+
+			unlocked = ctx.state === "running";
+			return ctx;
+		})().finally(() => {
+			unlockPromise = null;
+		});
 	}
-	if (ctx.state === "suspended") void ctx.resume();
+	return unlockPromise;
+};
+
+const bindAudioUnlock = () => {
+	if (unlockBound || typeof window === "undefined") return;
+	unlockBound = true;
+	const warm = () => {
+		void unlockGardenAudio();
+	};
+	for (const type of ["pointerdown", "touchstart", "keydown", "wheel"] as const) {
+		window.addEventListener(type, warm, { passive: true, capture: true });
+	}
+};
+
+bindAudioUnlock();
+
+const getRunningAudio = (): AudioContext | null => {
+	if (muted) return null;
+	if (!ctx) ctx = createAudioContext();
+	if (!ctx) return null;
+	if (ctx.state === "suspended") {
+		void unlockGardenAudio();
+		return null;
+	}
 	return ctx;
 };
 
@@ -93,38 +157,11 @@ const playSquareBlip = (
 	osc.stop(t0 + duration + 0.02);
 };
 
-/** 蓄力：偏电子/机械方波，音高随进度爬升 */
-export const playChargeTick = (ratio: number) => {
-	if (muted) return;
-	const audio = getAudioContext();
-	if (!audio) return;
-
-	const r = Math.min(1, Math.max(0, ratio));
-	const now = performance.now();
-	const step = Math.floor(r * 12);
-	if (step === Math.floor(lastTickRatio * 12) && now - lastTickAt < 55) return;
-	if (now - lastTickAt < 42) return;
-	lastTickAt = now;
-	lastTickRatio = r;
-
-	const base = 220 + r * 420;
-	playSquareBlip(audio, base, 0.055, (0.028 + r * 0.018) * 1.15, base * 1.06);
-};
-
-/**
- * 满格跳转：音色立刻切到三角波 + 正弦泛音的「生命绽放」
- * Root 扎根 / Sprout 破土 / Grow 舒展 / Home 归种
- */
-export const playLifeTransitionSound = (target: ZoneTarget) => {
-	const audio = getAudioContext();
-	if (!audio) return;
-	lastTickRatio = -1;
-
+const scheduleLifeBloom = (audio: AudioContext, target: ZoneTarget) => {
 	const now = audio.currentTime;
 
 	switch (target) {
 		case "root": {
-			/* 扎根：低八度纯五度下行 + 低通泥土感 */
 			const notes = [261.63, 196.0, 130.81];
 			notes.forEach((freq, i) => {
 				playOrganicNote(audio, freq, now + i * 0.065, 0.45, {
@@ -136,10 +173,6 @@ export const playLifeTransitionSound = (target: ZoneTarget) => {
 			break;
 		}
 		case "sprout": {
-			/*
-			  破土（原 Grow 音色）：Gmaj9 → Dmaj7，中音区，与 Root 衔接更顺。
-			  轻 pop 提示破壳，再铺开扩展和弦。
-			*/
 			const popOsc = audio.createOscillator();
 			const popGain = audio.createGain();
 			popOsc.type = "sine";
@@ -198,9 +231,6 @@ export const playLifeTransitionSound = (target: ZoneTarget) => {
 			break;
 		}
 		case "grow": {
-			/*
-			  树冠：Em9 → Aadd9，更高更亮；拉长余韵让树冠舒展感落得住。
-			*/
 			const popOsc = audio.createOscillator();
 			const popGain = audio.createGain();
 			popOsc.type = "sine";
@@ -240,7 +270,6 @@ export const playLifeTransitionSound = (target: ZoneTarget) => {
 					detune: n.f > 500 ? 3 : -2,
 				});
 			});
-			/* Soft hang — canopy afterglow */
 			playOrganicNote(audio, 659.25, now + 0.72, 0.7, {
 				type: "sine",
 				volume: 0.035,
@@ -255,7 +284,6 @@ export const playLifeTransitionSound = (target: ZoneTarget) => {
 			break;
 		}
 		case "home": {
-			/* 八音盒落定：三音下行 */
 			const notes = [783.99, 659.25, 523.25];
 			notes.forEach((freq, i) => {
 				playOrganicNote(audio, freq, now + i * 0.06, 0.38, {
@@ -266,6 +294,36 @@ export const playLifeTransitionSound = (target: ZoneTarget) => {
 			break;
 		}
 	}
+};
+
+/** 蓄力：偏电子/机械方波，音高随进度爬升 */
+export const playChargeTick = (ratio: number) => {
+	if (muted) return;
+	const audio = getRunningAudio();
+	if (!audio) return;
+
+	const r = Math.min(1, Math.max(0, ratio));
+	const now = performance.now();
+	const step = Math.floor(r * 12);
+	if (step === Math.floor(lastTickRatio * 12) && now - lastTickAt < 55) return;
+	if (now - lastTickAt < 42) return;
+	lastTickAt = now;
+	lastTickRatio = r;
+
+	const base = 220 + r * 420;
+	playSquareBlip(audio, base, 0.055, (0.028 + r * 0.018) * 1.15, base * 1.06);
+};
+
+/**
+ * 满格跳转：音色立刻切到三角波 + 正弦泛音的「生命绽放」
+ * Root 扎根 / Sprout 破土 / Grow 舒展 / Home 归种
+ */
+export const playLifeTransitionSound = (target: ZoneTarget) => {
+	lastTickRatio = -1;
+	void unlockGardenAudio().then((audio) => {
+		if (!audio || audio.state !== "running") return;
+		scheduleLifeBloom(audio, target);
+	});
 };
 
 /** @deprecated alias — prefer playLifeTransitionSound(target) */
