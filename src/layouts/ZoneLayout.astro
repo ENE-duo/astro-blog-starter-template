@@ -214,9 +214,16 @@ const downHint =
 		const sapDown = canDown ? clamp01(readProgress + (1 - readProgress) * downR) : 0;
 		const sapUp = upR;
 
-		/* One write target — sap inherits via CSS vars on the axis */
-		nav.style.setProperty("--sap-down", sapDown.toFixed(4));
-		nav.style.setProperty("--sap-up", sapUp.toFixed(4));
+		const sap = nav.querySelector<HTMLElement>(".axis-sap");
+		const downStr = sapDown.toFixed(4);
+		const upStr = sapUp.toFixed(4);
+		/* Write on nav + sap — sap layer must receive vars for reading-progress juice */
+		nav.style.setProperty("--sap-down", downStr);
+		nav.style.setProperty("--sap-up", upStr);
+		sap?.style.setProperty("--sap-down", downStr);
+		sap?.style.setProperty("--sap-up", upStr);
+		root.style.setProperty("--sap-down", downStr);
+		root.style.setProperty("--sap-up", upStr);
 		root.style.setProperty("--charge-up", upR.toFixed(4));
 		root.style.setProperty("--charge-down", downR.toFixed(4));
 
@@ -232,6 +239,7 @@ const downHint =
 		if (originTone) {
 			nav.style.setProperty("--sap-accent", originTone);
 			nav.style.setProperty("--activeAccent", originTone);
+			sap?.style.setProperty("--sap-accent", originTone);
 			root.style.setProperty("--zoneAccent", originTone);
 		}
 

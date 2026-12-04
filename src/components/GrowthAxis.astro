@@ -494,10 +494,10 @@ const accents = Object.fromEntries(ZONES.map((z) => [z.slug, z.accent])) as Reco
 	  - zone/home up: charge → upward neighbor (home: Seed → Root)
 	*/
 	.axis-sap {
-		/* Default / JS: --sap-accent = *origin* (current) node tone */
+		/* Default / JS: --sap-accent = *origin* (current) node tone.
+		   Do NOT pin --sap-down/--sap-up here — that blocks inheritance from the axis
+		   and kills reading-progress sap when JS only writes on the nav. */
 		--sap-accent: var(--activeAccent, var(--zoneAccent, #6fa84a));
-		--sap-down: 0;
-		--sap-up: 0;
 		position: absolute;
 		inset: 0;
 		z-index: 1;
