@@ -395,7 +395,19 @@ const sproutSections = [
 					paint(section, dir);
 				}) as EventListener);
 
-				paint("chat");
+				const sectionFromUrl = () => {
+					const fromQuery = new URLSearchParams(window.location.search).get("section");
+					if (fromQuery && order.includes(fromQuery as (typeof order)[number])) {
+						return fromQuery as (typeof order)[number];
+					}
+					const hash = window.location.hash.replace(/^#/, "");
+					if (hash && order.includes(hash as (typeof order)[number])) {
+						return hash as (typeof order)[number];
+					}
+					return "chat";
+				};
+
+				paint(sectionFromUrl());
 
 				board.querySelectorAll(".vx-album").forEach((album) => {
 					const toggle = album.querySelector(".vx-album-toggle");
