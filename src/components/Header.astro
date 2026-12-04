@@ -12,11 +12,7 @@ const isHome = size === "home";
 const showZoneTabs = Boolean(activeZone);
 ---
 
-<header
-	class:list={[isHome && "is-home", showZoneTabs && "has-zone-nav"]}
-	transition:name={isHome ? "garden-chrome" : undefined}
-	transition:animate={isHome ? "none" : undefined}
->
+<header class:list={[isHome && "is-home", showZoneTabs && "has-zone-nav"]}>
 	{
 		isHome ? (
 			<>

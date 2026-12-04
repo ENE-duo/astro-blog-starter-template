@@ -17,67 +17,31 @@ const { title, description, image } = Astro.props;
 		<ClientRouter />
 		<style is:global>
 			/*
-			  Seed↔Root 宣言放大 bug：manifesto 与 zone-canvas 不可共用 transition:name，
-			  否则浏览器会把旧快照拉伸到新矩形（共享元素 morph）——看起来像宣言突然放大。
-			  各自独立命名 → 原位淡出 / 原位淡入；只有 growth-axis 做位移 morph。
-
-			  节奏：旧文案先退 → 轴归位 → 新文案再进（避免叠帧）。
+			  Stable VT only — no named shared elements.
+			  Multi-layer names (axis / manifesto / zone) caused: double axis,
+			 宣言残留, chunked Sprout, top-jump. One root crossfade = one bitmap.
 			*/
+			:root {
+				--garden-vt: 300ms;
+				--garden-ease: cubic-bezier(0.22, 1, 0.36, 1);
+			}
+
+			html.is-garden-vt-lock {
+				position: fixed;
+				top: var(--garden-lock-top, 0);
+				left: 0;
+				right: 0;
+				width: 100%;
+				overflow: hidden;
+			}
+
 			::view-transition-old(root) {
-				animation: garden-vt-fade-out 0.28s cubic-bezier(0.4, 0, 0.2, 1) both;
+				animation: garden-vt-fade-out var(--garden-vt) var(--garden-ease) both;
 				mix-blend-mode: normal;
-				z-index: 2;
 			}
 			::view-transition-new(root) {
-				animation: garden-vt-fade-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.32s both;
+				animation: garden-vt-fade-in var(--garden-vt) var(--garden-ease) both;
 				mix-blend-mode: normal;
-				z-index: 1;
-			}
-
-			::view-transition-old(garden-manifesto),
-			::view-transition-old(garden-zone),
-			::view-transition-old(garden-chrome) {
-				animation: garden-vt-fade-out 0.24s cubic-bezier(0.5, 0, 1, 1) both;
-				background-color: #fff;
-				mix-blend-mode: normal;
-				/* 禁止快照被拉伸到另一页的盒子尺寸 */
-				object-fit: none;
-				object-position: top left;
-				overflow: clip;
-				z-index: 5;
-			}
-			::view-transition-new(garden-manifesto),
-			::view-transition-new(garden-zone),
-			::view-transition-new(garden-chrome) {
-				animation: garden-vt-fade-in 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.5s both;
-				background-color: #fff;
-				mix-blend-mode: normal;
-				object-fit: none;
-				object-position: top left;
-				overflow: clip;
-				z-index: 3;
-			}
-			::view-transition-group(garden-manifesto),
-			::view-transition-group(garden-zone),
-			::view-transition-group(garden-chrome) {
-				animation: none;
-			}
-
-			/* 只有生长轴做位置 morph（Seed 居中 ↔ 区页左轨） */
-			::view-transition-group(growth-axis) {
-				animation-duration: 0.6s;
-				animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
-				z-index: 6;
-			}
-			::view-transition-old(growth-axis) {
-				animation: none;
-				opacity: 0;
-				mix-blend-mode: normal;
-			}
-			::view-transition-new(growth-axis) {
-				animation: garden-vt-axis-settle 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
-				mix-blend-mode: normal;
-				height: 100%;
 			}
 
 			@keyframes garden-vt-fade-in {
@@ -96,38 +60,25 @@ const { title, description, image } = Astro.props;
 					opacity: 0;
 				}
 			}
-			@keyframes garden-vt-axis-settle {
-				0% {
-					opacity: 0.85;
-				}
-				35% {
-					opacity: 1;
-				}
-				100% {
-					opacity: 1;
-				}
-			}
 
 			@media (prefers-reduced-motion: reduce) {
 				::view-transition-old(root),
-				::view-transition-new(root),
-				::view-transition-old(garden-manifesto),
-				::view-transition-new(garden-manifesto),
-				::view-transition-old(garden-zone),
-				::view-transition-new(garden-zone),
-				::view-transition-old(garden-chrome),
-				::view-transition-new(garden-chrome),
-				::view-transition-old(growth-axis),
-				::view-transition-new(growth-axis),
-				::view-transition-group(growth-axis) {
+				::view-transition-new(root) {
 					animation-duration: 0.01ms !important;
-					animation-delay: 0s !important;
 				}
 			}
 		</style>
 		<script>
-			/* Side-effect import: binds pointer/key/wheel → AudioContext resume */
 			import "../lib/charge-sfx";
+			import { lockGardenScroll, unlockGardenScroll } from "../lib/garden-vt";
+
+			document.addEventListener("astro:before-preparation", () => {
+				if (document.querySelector("[data-zone-shell]") && window.scrollY > 1) {
+					lockGardenScroll();
+				}
+			});
+			document.addEventListener("astro:after-swap", unlockGardenScroll);
+			document.addEventListener("astro:page-load", unlockGardenScroll);
 		</script>
 	</head>
 	<body>

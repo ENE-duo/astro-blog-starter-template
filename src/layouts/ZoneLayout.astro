@@ -61,7 +61,8 @@ const downHint =
 			<span class="charge-bar__fill"></span>
 		</div>
 
-		<main class="zone-canvas" transition:name="garden-zone" transition:animate="none">
+		{/* No transition:name — body stays inside root VT (avoids chunked Sprout reveal / top-jump) */}
+		<main class="zone-canvas">
 			<slot />
 		</main>
 
@@ -72,6 +73,7 @@ const downHint =
 <script>
 	import { navigate } from "astro:transitions/client";
 	import { playChargeTick, playLifeTransitionSound, resetChargeSfx, targetFromUrl } from "../lib/charge-sfx";
+	import { lockGardenScroll } from "../lib/garden-vt";
 
 	const CHARGE_MAX = 900;
 	const CHARGE_DECAY = 28;
@@ -307,8 +309,9 @@ const downHint =
 		playLifeTransitionSound(targetFromUrl(url));
 		resetCharge();
 		sleepHints();
-		/* Let charge UI settle before VT snapshots — avoids ghost frames */
-		window.setTimeout(() => navigate(url), 48);
+		/* Lock scrolled viewport before VT capture (Sprout bottom → no flash to top) */
+		lockGardenScroll();
+		navigate(url);
 	};
 
 	/** Mobile: no overscroll charge — navigate via dock / axis taps only */
