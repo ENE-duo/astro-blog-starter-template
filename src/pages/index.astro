@@ -79,7 +79,7 @@ const manifestoFade = fade({ duration: "0.4s", easing: "cubic-bezier(0.22, 1, 0.
 
 <script>
 	import { navigate } from "astro:transitions/client";
-	import { playChargeConfirm, playChargeTick, resetChargeSfx } from "../lib/charge-sfx";
+	import { playChargeTick, playLifeTransitionSound, resetChargeSfx, targetFromUrl } from "../lib/charge-sfx";
 
 	const tones = ["zone-root", "zone-sprout", "zone-grow"] as const;
 	let hideTimer = 0;
@@ -137,7 +137,7 @@ const manifestoFade = fade({ duration: "0.4s", easing: "cubic-bezier(0.22, 1, 0.
 		if (homeNavigating || !url) return;
 		homeNavigating = true;
 		window.clearInterval(homeDecay);
-		playChargeConfirm();
+		playLifeTransitionSound(targetFromUrl(url));
 		resetHomeCharge();
 		navigate(url);
 	};

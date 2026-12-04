@@ -74,7 +74,7 @@ const downHint =
 
 <script>
 	import { navigate } from "astro:transitions/client";
-	import { playChargeConfirm, playChargeTick, resetChargeSfx } from "../lib/charge-sfx";
+	import { playChargeTick, playLifeTransitionSound, resetChargeSfx, targetFromUrl } from "../lib/charge-sfx";
 
 	const CHARGE_MAX = 900;
 	const CHARGE_DECAY = 28;
@@ -244,7 +244,7 @@ const downHint =
 		if (navigating || !url) return;
 		navigating = true;
 		window.clearInterval(decayTimer);
-		playChargeConfirm();
+		playLifeTransitionSound(targetFromUrl(url));
 		resetCharge();
 		navigate(url);
 	};
