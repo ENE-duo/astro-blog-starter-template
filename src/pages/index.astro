@@ -136,6 +136,7 @@ const manifestoFade = fade({ duration: "0.4s", easing: "cubic-bezier(0.22, 1, 0.
 	const goRoot = (url: string) => {
 		if (homeNavigating || !url) return;
 		homeNavigating = true;
+		window.clearInterval(homeDecay);
 		playChargeConfirm();
 		resetHomeCharge();
 		navigate(url);
