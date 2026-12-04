@@ -73,7 +73,7 @@ const downHint =
 <script>
 	import { navigate } from "astro:transitions/client";
 	import { playChargeTick, playLifeTransitionSound, resetChargeSfx, targetFromUrl } from "../lib/charge-sfx";
-	import { lockGardenScroll } from "../lib/garden-vt";
+	import { lockGardenScroll, setGardenVt } from "../lib/garden-vt";
 
 	const CHARGE_MAX = 900;
 	const CHARGE_DECAY = 28;
@@ -302,16 +302,16 @@ const downHint =
 	const atBottom = () =>
 		window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
 
-	const go = (url: string) => {
+	const go = (url: string, dir: "up" | "down") => {
 		if (navigating || !url) return;
 		navigating = true;
 		window.clearInterval(decayTimer);
+		setGardenVt(dir);
 		playLifeTransitionSound(targetFromUrl(url));
 		resetCharge();
 		sleepHints();
-		/* Lock scrolled viewport before VT capture (Sprout bottom → no flash to top) */
 		lockGardenScroll();
-		navigate(url);
+		navigate(url, { info: { gardenVt: dir } });
 	};
 
 	/** Mobile: no overscroll charge — navigate via dock / axis taps only */
@@ -329,7 +329,7 @@ const downHint =
 			playChargeTick(chargeUp / CHARGE_MAX);
 			wakeHint("up");
 			publishCharge();
-			if (chargeUp >= CHARGE_MAX) go(url);
+			if (chargeUp >= CHARGE_MAX) go(url, "up");
 		} else {
 			const url = root.dataset.downUrl || "";
 			if (!url) return;
@@ -338,7 +338,7 @@ const downHint =
 			playChargeTick(chargeDown / CHARGE_MAX);
 			wakeHint("down");
 			publishCharge();
-			if (chargeDown >= CHARGE_MAX) go(url);
+			if (chargeDown >= CHARGE_MAX) go(url, "down");
 		}
 		startDecay();
 	};

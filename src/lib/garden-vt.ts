@@ -1,7 +1,35 @@
 /**
- * Freeze the current viewport before View Transition capture.
- * Prevents long pages (Sprout) from visually jumping to top mid-navigate.
+ * One root VT bitmap + vertical direction tag + scroll lock.
+ * No named shared layers (keeps silk / no double-axis bugs).
+ * Unlock ONLY after viewTransition.finished — never on after-swap.
  */
+
+export type GardenVtDir = "up" | "down";
+
+const STACK = ["grow", "sprout", "root"] as const;
+
+export const zoneFromPath = (pathname: string): string => {
+	if (!pathname || pathname === "/") return "home";
+	const hit = pathname.match(/^\/(grow|sprout|root)\/?/i);
+	return hit ? hit[1].toLowerCase() : "home";
+};
+
+/** Grow (top) → Sprout → Root → Seed/Home (bottom). */
+export const gardenNavDir = (from: string, to: string): GardenVtDir | null => {
+	if (!from || !to || from === to) return null;
+	const order = [...STACK, "home"] as const;
+	const fi = (order as readonly string[]).indexOf(from);
+	const ti = (order as readonly string[]).indexOf(to);
+	if (fi < 0 || ti < 0) return null;
+	return ti > fi ? "down" : "up";
+};
+
+export const setGardenVt = (dir: GardenVtDir | null) => {
+	if (dir) document.documentElement.dataset.gardenVt = dir;
+	else delete document.documentElement.dataset.gardenVt;
+};
+
+export const clearGardenVt = () => setGardenVt(null);
 
 export const lockGardenScroll = () => {
 	if (typeof document === "undefined") return;
@@ -20,5 +48,4 @@ export const unlockGardenScroll = () => {
 	root.classList.remove("is-garden-vt-lock");
 	root.style.removeProperty("--garden-lock-top");
 	delete root.dataset.gardenLockY;
-	/* New page scroll is owned by Astro (usually top); do not restore old Y */
 };

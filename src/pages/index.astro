@@ -81,6 +81,7 @@ const [root, sprout, grow] = ZONES;
 <script>
 	import { navigate } from "astro:transitions/client";
 	import { playChargeTick, playLifeTransitionSound, resetChargeSfx, targetFromUrl } from "../lib/charge-sfx";
+	import { setGardenVt } from "../lib/garden-vt";
 
 	const tones = ["zone-root", "zone-sprout", "zone-grow"] as const;
 	let hideTimer = 0;
@@ -193,9 +194,10 @@ const [root, sprout, grow] = ZONES;
 		if (homeNavigating || !url) return;
 		homeNavigating = true;
 		window.clearInterval(homeDecay);
+		setGardenVt("up");
 		playLifeTransitionSound(targetFromUrl(url));
 		resetHomeCharge();
-		navigate(url);
+		navigate(url, { info: { gardenVt: "up" } });
 	};
 
 	/** Mobile: no Seed→Root overscroll charge — use Root link / axis */

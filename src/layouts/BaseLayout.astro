@@ -17,13 +17,15 @@ const { title, description, image } = Astro.props;
 		<ClientRouter />
 		<style is:global>
 			/*
-			  Stable VT only — no named shared elements.
-			  Multi-layer names (axis / manifesto / zone) caused: double axis,
-			 宣言残留, chunked Sprout, top-jump. One root crossfade = one bitmap.
+			  Extreme silk: ONE root bitmap, compositor-only (transform).
+			  — no filter / shadow / scale (those force per-frame raster)
+			  — old sheet held still; only new sheet translates (half the GPU work)
+			  — scroll lock held until VT finished (never unlock on after-swap)
+			  data-garden-vt must be stamped on newDocument or Astro wipe → fade.
 			*/
 			:root {
-				--garden-vt: 300ms;
-				--garden-ease: cubic-bezier(0.22, 1, 0.36, 1);
+				--garden-vt: 360ms;
+				--garden-ease: cubic-bezier(0.32, 0.72, 0, 1);
 			}
 
 			html.is-garden-vt-lock {
@@ -35,13 +37,50 @@ const { title, description, image } = Astro.props;
 				overflow: hidden;
 			}
 
-			::view-transition-old(root) {
-				animation: garden-vt-fade-out var(--garden-vt) var(--garden-ease) both;
+			/* Kill UA group morph + plus-lighter blend (expensive) */
+			::view-transition-group(root) {
+				animation: none;
+				overflow: clip;
+			}
+			::view-transition-image-pair(root) {
+				isolation: isolate;
+			}
+			::view-transition-old(root),
+			::view-transition-new(root) {
 				mix-blend-mode: normal;
+				background-color: #fff;
+				height: 100%;
+				width: 100%;
+				object-fit: cover;
+				object-position: center top;
+			}
+
+			/* Unknown direction: opacity-only fade (still compositor-friendly) */
+			::view-transition-old(root) {
+				animation: garden-vt-fade-out 220ms var(--garden-ease) both;
 			}
 			::view-transition-new(root) {
-				animation: garden-vt-fade-in var(--garden-vt) var(--garden-ease) both;
-				mix-blend-mode: normal;
+				animation: garden-vt-fade-in 220ms var(--garden-ease) both;
+			}
+
+			/* —— Down: new covers from below; old frozen —— */
+			html[data-garden-vt="down"]::view-transition-old(root) {
+				animation: garden-vt-hold var(--garden-vt) linear both;
+				z-index: 1;
+			}
+			html[data-garden-vt="down"]::view-transition-new(root) {
+				animation: garden-vt-in-up var(--garden-vt) var(--garden-ease) both;
+				z-index: 2;
+			}
+
+			/* —— Up: new covers from above; old frozen —— */
+			html[data-garden-vt="up"]::view-transition-old(root) {
+				animation: garden-vt-hold var(--garden-vt) linear both;
+				z-index: 1;
+			}
+			html[data-garden-vt="up"]::view-transition-new(root) {
+				animation: garden-vt-in-down var(--garden-vt) var(--garden-ease) both;
+				z-index: 2;
 			}
 
 			@keyframes garden-vt-fade-in {
@@ -60,24 +99,115 @@ const { title, description, image } = Astro.props;
 					opacity: 0;
 				}
 			}
+			@keyframes garden-vt-hold {
+				from,
+				to {
+					opacity: 1;
+					transform: translate3d(0, 0, 0);
+				}
+			}
+			@keyframes garden-vt-in-up {
+				from {
+					transform: translate3d(0, 100%, 0);
+				}
+				to {
+					transform: translate3d(0, 0, 0);
+				}
+			}
+			@keyframes garden-vt-in-down {
+				from {
+					transform: translate3d(0, -100%, 0);
+				}
+				to {
+					transform: translate3d(0, 0, 0);
+				}
+			}
 
 			@media (prefers-reduced-motion: reduce) {
 				::view-transition-old(root),
-				::view-transition-new(root) {
+				::view-transition-new(root),
+				html[data-garden-vt]::view-transition-old(root),
+				html[data-garden-vt]::view-transition-new(root) {
 					animation-duration: 0.01ms !important;
+					transform: none !important;
 				}
 			}
 		</style>
 		<script>
 			import "../lib/charge-sfx";
-			import { lockGardenScroll, unlockGardenScroll } from "../lib/garden-vt";
+			import {
+				clearGardenVt,
+				gardenNavDir,
+				lockGardenScroll,
+				setGardenVt,
+				unlockGardenScroll,
+				zoneFromPath,
+			} from "../lib/garden-vt";
+
+			const pathOf = (value: URL | string) => {
+				try {
+					return typeof value === "string" ? new URL(value, location.href).pathname : value.pathname;
+				} catch {
+					return "/";
+				}
+			};
+
+			const releaseAfterVt = (vt?: { finished?: Promise<void> }) => {
+				const done = () => {
+					unlockGardenScroll();
+					clearGardenVt();
+				};
+				if (vt?.finished) vt.finished.finally(done);
+				else done();
+			};
 
 			document.addEventListener("astro:before-preparation", () => {
-				if (document.querySelector("[data-zone-shell]") && window.scrollY > 1) {
-					lockGardenScroll();
-				}
+				/* Lock early so capture + swap never fight live scroll */
+				if (document.querySelector("[data-zone-shell]")) lockGardenScroll();
 			});
-			document.addEventListener("astro:after-swap", unlockGardenScroll);
+
+			document.addEventListener("astro:before-swap", ((event: Event) => {
+				const e = event as Event & {
+					from: URL;
+					to: URL;
+					info?: { gardenVt?: "up" | "down" };
+					newDocument?: Document;
+					viewTransition?: { finished?: Promise<void> };
+				};
+				const dir =
+					e.info?.gardenVt ??
+					gardenNavDir(zoneFromPath(pathOf(e.from)), zoneFromPath(pathOf(e.to)));
+				/* Astro swapRootAttributes wipes current <html> attrs — stamp newDocument too */
+				setGardenVt(dir);
+				if (dir && e.newDocument?.documentElement) {
+					e.newDocument.documentElement.dataset.gardenVt = dir;
+				} else if (e.newDocument?.documentElement) {
+					delete e.newDocument.documentElement.dataset.gardenVt;
+				}
+				lockGardenScroll();
+				releaseAfterVt(e.viewTransition);
+			}) as EventListener);
+
+			document.addEventListener(
+				"click",
+				(event) => {
+					if (!(event.target instanceof Element) || event.button !== 0) return;
+					if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+					const link = event.target.closest("a[href]");
+					if (!(link instanceof HTMLAnchorElement) || link.target === "_blank") return;
+					let url: URL;
+					try {
+						url = new URL(link.href, location.href);
+					} catch {
+						return;
+					}
+					if (url.origin !== location.origin) return;
+					setGardenVt(gardenNavDir(zoneFromPath(location.pathname), zoneFromPath(url.pathname)));
+				},
+				true,
+			);
+
+			/* Safety only — never unlock on after-swap (that reflows mid-animation) */
 			document.addEventListener("astro:page-load", unlockGardenScroll);
 		</script>
 	</head>
