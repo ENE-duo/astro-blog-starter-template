@@ -18,6 +18,15 @@
 	--page-width: 960px;
 	--page-gutter: 1.5rem;
 }
+/*
+  Sprout 等长页会出现纵向滚动条，短页（Root/Grow）没有 → 视口变窄，整页看起来「左移一截」。
+  预留滚动条槽，换页宽度保持一致。
+*/
+html {
+	scrollbar-gutter: stable;
+	overflow-y: scroll;
+	overflow-x: clip;
+}
 @font-face {
 	font-family: "Atkinson";
 	src: url("/fonts/atkinson-regular.woff") format("woff");

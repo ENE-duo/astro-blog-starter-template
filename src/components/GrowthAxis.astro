@@ -50,6 +50,7 @@ const accents = Object.fromEntries(ZONES.map((z) => [z.slug, z.accent])) as Reco
 						class="growth-node__hub"
 						href={`/${zone.slug}/`}
 						data-zone={zone.slug}
+						data-astro-prefetch="hover"
 						aria-current={isActive ? "page" : undefined}
 					>
 						<span class="growth-node__dot" aria-hidden="true" />
@@ -67,6 +68,7 @@ const accents = Object.fromEntries(ZONES.map((z) => [z.slug, z.accent])) as Reco
 											class:list={["growth-leaf__link", isEmpty && "is-empty"]}
 											href={leaf.href}
 											data-zone={zone.slug}
+											data-astro-prefetch="hover"
 										>
 											<span class="growth-leaf__rail" aria-hidden="true" />
 											<span class="growth-leaf__track">
@@ -93,7 +95,7 @@ const accents = Object.fromEntries(ZONES.map((z) => [z.slug, z.accent])) as Reco
 		})
 	}
 
-	<a class="growth-seed" href="/" data-zone="seed" aria-label="Seed/Home · 回到首页">
+	<a class="growth-seed" href="/" data-zone="seed" data-astro-prefetch="hover" aria-label="Seed/Home · 回到首页">
 		<span class="growth-seed__dot" aria-hidden="true" />
 		<span class="growth-seed__label">Seed/Home</span>
 	</a>

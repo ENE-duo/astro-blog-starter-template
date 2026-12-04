@@ -1,11 +1,8 @@
 ---
-import { fade } from "astro:transitions";
 import GrowthAxis from "../components/GrowthAxis.astro";
 import FloatingDock from "../components/FloatingDock.astro";
 import BaseLayout from "./BaseLayout.astro";
 import { type ZoneSlug } from "../consts";
-
-const canvasFade = fade({ duration: "0.4s", easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
 
 interface Props {
 	title: string;
@@ -64,7 +61,7 @@ const downHint =
 			<span class="charge-bar__fill"></span>
 		</div>
 
-		<main class="zone-canvas" transition:animate={canvasFade}>
+		<main class="zone-canvas" transition:name="garden-zone" transition:animate="none">
 			<slot />
 		</main>
 
@@ -309,7 +306,9 @@ const downHint =
 		window.clearInterval(decayTimer);
 		playLifeTransitionSound(targetFromUrl(url));
 		resetCharge();
-		navigate(url);
+		sleepHints();
+		/* Let charge UI settle before VT snapshots — avoids ghost frames */
+		window.setTimeout(() => navigate(url), 48);
 	};
 
 	/** Mobile: no overscroll charge — navigate via dock / axis taps only */

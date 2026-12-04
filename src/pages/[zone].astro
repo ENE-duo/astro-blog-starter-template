@@ -505,17 +505,22 @@ const sproutSections = [
 	.sprout-viewport {
 		overflow: hidden;
 		width: 100%;
-		will-change: transform, opacity;
+		max-width: 100%;
+		/* avoid 300% track leaking horizontal scroll during VT / first paint */
+		contain: inline-size;
 	}
 	.sprout-viewport.is-sliding {
 		transition:
 			transform 0.28s ease,
 			opacity 0.28s ease;
+		will-change: transform, opacity;
 	}
 	.sprout-track {
 		display: flex;
 		width: 300%;
+		max-width: none;
 		transform: translateX(0);
+		box-sizing: border-box;
 	}
 	.sprout-pane {
 		flex: 0 0 calc(100% / 3);

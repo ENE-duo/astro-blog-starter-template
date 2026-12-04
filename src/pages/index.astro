@@ -1,12 +1,10 @@
 ---
-import { fade } from "astro:transitions";
 import Header from "../components/Header.astro";
 import GrowthAxis from "../components/GrowthAxis.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { SITE_TITLE, SITE_DESCRIPTION, ZONES } from "../consts";
 
 const [root, sprout, grow] = ZONES;
-const manifestoFade = fade({ duration: "0.4s", easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
 ---
 
 <BaseLayout title={SITE_TITLE} description={SITE_DESCRIPTION}>
@@ -24,7 +22,7 @@ const manifestoFade = fade({ duration: "0.4s", easing: "cubic-bezier(0.22, 1, 0.
 		<Header size="home" />
 		<main class="garden">
 			<section class="garden-grid" aria-label="数字花园">
-				<aside class="manifesto" transition:animate={manifestoFade}>
+				<aside class="manifesto" transition:name="garden-manifesto" transition:animate="none">
 					<a class="manifesto-identity" href="/">
 						<img src="/avatar.jpg" alt="" width="96" height="96" />
 						<span>
@@ -52,18 +50,21 @@ const manifestoFade = fade({ duration: "0.4s", easing: "cubic-bezier(0.22, 1, 0.
 								href="/root/"
 								data-zone="root"
 								data-tip={root.tip}
-								title={root.tip}>root</a>,
+								title={root.tip}
+								data-astro-prefetch="hover">root</a>,
 							<a
 								class="zone-link zone-sprout"
 								href="/sprout/"
 								data-zone="sprout"
 								data-tip={sprout.tip}
-								title={sprout.tip}>sprout</a>, and then <a
+								title={sprout.tip}
+								data-astro-prefetch="hover">sprout</a>, and then <a
 								class="zone-link zone-grow"
 								href="/grow/"
 								data-zone="grow"
 								data-tip={grow.tip}
-								title={grow.tip}>grow</a> wildly
+								title={grow.tip}
+								data-astro-prefetch="hover">grow</a> wildly
 						</p>
 						<p class="zone-hint" aria-live="polite"></p>
 					</div>
@@ -196,7 +197,7 @@ const manifestoFade = fade({ duration: "0.4s", easing: "cubic-bezier(0.22, 1, 0.
 		window.clearInterval(homeDecay);
 		playLifeTransitionSound(targetFromUrl(url));
 		resetHomeCharge();
-		navigate(url);
+		window.setTimeout(() => navigate(url), 48);
 	};
 
 	/** Mobile: no Seed→Root overscroll charge — use Root link / axis */
