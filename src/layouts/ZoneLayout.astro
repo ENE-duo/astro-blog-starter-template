@@ -1,0 +1,414 @@
+---
+import { fade } from "astro:transitions";
+import GrowthAxis from "../components/GrowthAxis.astro";
+import FloatingDock from "../components/FloatingDock.astro";
+import BaseLayout from "./BaseLayout.astro";
+import { type ZoneSlug } from "../consts";
+
+const canvasFade = fade({ duration: "0.4s", easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+
+interface Props {
+	title: string;
+	description: string;
+	activeZone: ZoneSlug;
+	accent: string;
+	sections?: ReadonlyArray<{ id: string; label: string }>;
+}
+
+const { title, description, activeZone, accent, sections } = Astro.props;
+
+/** Tree order top → bottom. Sap + charge only between adjacent nodes. Grow has no up→Home. */
+const STACK: ZoneSlug[] = ["grow", "sprout", "root"];
+const idx = STACK.indexOf(activeZone);
+const upZone = idx > 0 ? STACK[idx - 1] : "";
+const downZone = idx >= 0 && idx < STACK.length - 1 ? STACK[idx + 1] : idx === STACK.length - 1 ? "seed" : "";
+const upTarget = upZone ? `/${upZone}/` : "";
+const downTarget = downZone === "seed" ? "/" : downZone ? `/${downZone}/` : "";
+
+const upHint =
+	activeZone === "grow"
+		? "已到达树冠最高处"
+		: activeZone === "sprout"
+			? "继续向上，开枝散叶 Grow ↑"
+			: "继续向上，破土而出 Sprout ↑";
+
+const downHint =
+	activeZone === "root"
+		? "继续向下，回到 Seed / Home ↓"
+		: activeZone === "sprout"
+			? "继续向下，深入学术根基 Root ↓"
+			: "继续向下，来到 Sprout ↓";
+---
+
+<BaseLayout title={title} description={description}>
+	<div
+		class="zone-shell"
+		data-zone-shell
+		data-active-zone={activeZone}
+		data-up-url={upTarget}
+		data-down-url={downTarget}
+		data-up-zone={upZone}
+		data-down-zone={downZone}
+		style={`--zoneAccent: ${accent}; --sap-down: 0; --sap-up: 0;`}
+	>
+		<aside class="zone-rail" data-zone-rail aria-label="分区生长轴">
+			<GrowthAxis mode="zone" activeZone={activeZone} />
+		</aside>
+
+		<p class="overscroll-hint overscroll-hint--top">{upHint}</p>
+		<p class="overscroll-hint overscroll-hint--bottom">{downHint}</p>
+		<div class="charge-bar charge-bar--top" data-charge="up" aria-hidden="true">
+			<span class="charge-bar__fill"></span>
+		</div>
+		<div class="charge-bar charge-bar--bottom" data-charge="down" aria-hidden="true">
+			<span class="charge-bar__fill"></span>
+		</div>
+
+		<main class="zone-canvas" transition:animate={canvasFade}>
+			<slot />
+		</main>
+
+		<FloatingDock activeZone={activeZone} sections={sections} />
+	</div>
+</BaseLayout>
+
+<script>
+	import { navigate } from "astro:transitions/client";
+	import { playChargeConfirm, playChargeTick, resetChargeSfx } from "../lib/charge-sfx";
+
+	const CHARGE_MAX = 900;
+	const CHARGE_DECAY = 28;
+
+	let chromeAbort: AbortController | null = null;
+	let chargeUp = 0;
+	let chargeDown = 0;
+	let readProgress = 0;
+	let decayTimer = 0;
+	let hintSleepTimer = 0;
+	let navigating = false;
+
+	const shell = () => document.querySelector<HTMLElement>("[data-zone-shell]");
+	const axisEl = () => document.querySelector<HTMLElement>("[data-growth-axis][data-mode='zone']");
+
+	const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
+	const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+
+	/** Only while damping at edge — up shows top hint, down shows bottom */
+	const wakeHint = (dir: "up" | "down") => {
+		const top = document.querySelector<HTMLElement>(".overscroll-hint--top");
+		const bottom = document.querySelector<HTMLElement>(".overscroll-hint--bottom");
+		top?.classList.toggle("is-awake", dir === "up");
+		bottom?.classList.toggle("is-awake", dir === "down");
+		window.clearTimeout(hintSleepTimer);
+		hintSleepTimer = window.setTimeout(() => {
+			top?.classList.remove("is-awake");
+			bottom?.classList.remove("is-awake");
+		}, 1000);
+	};
+
+	const sleepHints = () => {
+		window.clearTimeout(hintSleepTimer);
+		document.querySelectorAll<HTMLElement>(".overscroll-hint").forEach((el) => {
+			el.classList.remove("is-awake");
+		});
+	};
+
+	/** Neighbor dot: zone hub or Seed — sap stays in active ↔ adjacent only */
+	const neighborDot = (nav: HTMLElement, zone: string) => {
+		if (!zone) return null;
+		if (zone === "seed") return nav.querySelector<HTMLElement>(".growth-seed__dot");
+		return nav.querySelector<HTMLElement>(`.growth-node--${zone} .growth-node__dot`);
+	};
+
+	/** Geometry: active → down neighbor; active → up neighbor (no Grow→Home escape) */
+	const layoutSapTracks = () => {
+		const nav = axisEl();
+		const root = shell();
+		if (!nav || !root) return;
+
+		const down = nav.querySelector<HTMLElement>("[data-sap-down]");
+		const up = nav.querySelector<HTMLElement>("[data-sap-up]");
+		const activeDot = nav.querySelector<HTMLElement>(".growth-node.is-active .growth-node__dot");
+		if (!activeDot || !down || !up) return;
+
+		const box = nav.getBoundingClientRect();
+		const mid = (el: HTMLElement) => {
+			const r = el.getBoundingClientRect();
+			return r.top + r.height / 2 - box.top;
+		};
+
+		const activeY = mid(activeDot);
+		const downEl = neighborDot(nav, root.dataset.downZone || "");
+		const upEl = neighborDot(nav, root.dataset.upZone || "");
+
+		if (downEl) {
+			const endY = mid(downEl);
+			down.style.top = `${activeY}px`;
+			down.style.height = `${Math.max(0, endY - activeY)}px`;
+			down.hidden = false;
+		} else {
+			down.style.height = "0px";
+			down.hidden = true;
+		}
+
+		if (upEl) {
+			const startY = mid(upEl);
+			up.style.top = `${startY}px`;
+			up.style.height = `${Math.max(0, activeY - startY)}px`;
+			up.hidden = false;
+		} else {
+			up.style.height = "0px";
+			up.hidden = true;
+		}
+	};
+
+	/** Sync reading + overscroll charge into adjacent-segment sap */
+	const syncSap = () => {
+		const nav = axisEl();
+		const root = shell();
+		if (!nav || !root) return;
+
+		const canUp = Boolean(root.dataset.upUrl);
+		const canDown = Boolean(root.dataset.downUrl);
+		const upR = canUp ? easeOutCubic(clamp01(chargeUp / CHARGE_MAX)) : 0;
+		const downR = canDown ? easeOutCubic(clamp01(chargeDown / CHARGE_MAX)) : 0;
+		/* Down segment: read fills active→neighbor; charge fills remaining */
+		const sapDown = canDown ? clamp01(readProgress + (1 - readProgress) * downR) : 0;
+		const sapUp = upR;
+
+		const sap = nav.querySelector<HTMLElement>(".axis-sap");
+		const targets = [nav, root, sap].filter(Boolean) as HTMLElement[];
+		for (const el of targets) {
+			el.style.setProperty("--sap-down", sapDown.toFixed(4));
+			el.style.setProperty("--sap-up", sapUp.toFixed(4));
+		}
+		root.style.setProperty("--charge-up", upR.toFixed(4));
+		root.style.setProperty("--charge-down", downR.toFixed(4));
+
+		nav.classList.toggle("is-charging-up", upR > 0.03);
+		nav.classList.toggle("is-charging-down", downR > 0.03);
+		nav.classList.toggle("has-sap-flow", sapDown > 0.04 || sapUp > 0.04);
+
+		layoutSapTracks();
+	};
+
+	const updateReadProgress = () => {
+		const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+		readProgress = clamp01(Math.max(0, window.scrollY) / max);
+		syncSap();
+	};
+
+	const setEdgeCharge = (dir: "up" | "down", ratio: number) => {
+		const bar = document.querySelector<HTMLElement>(`[data-charge="${dir}"]`);
+		if (!bar) return;
+		bar.style.setProperty("--charge", ratio.toFixed(4));
+		bar.classList.toggle("is-active", ratio > 0.02);
+	};
+
+	const publishCharge = () => {
+		const upR = clamp01(chargeUp / CHARGE_MAX);
+		const downR = clamp01(chargeDown / CHARGE_MAX);
+		setEdgeCharge("up", upR);
+		setEdgeCharge("down", downR);
+		syncSap();
+	};
+
+	const resetCharge = () => {
+		chargeUp = 0;
+		chargeDown = 0;
+		publishCharge();
+	};
+
+	const startDecay = () => {
+		window.clearInterval(decayTimer);
+		decayTimer = window.setInterval(() => {
+			let alive = false;
+			if (chargeUp > 0) {
+				chargeUp = Math.max(0, chargeUp - CHARGE_DECAY);
+				alive = chargeUp > 0;
+			}
+			if (chargeDown > 0) {
+				chargeDown = Math.max(0, chargeDown - CHARGE_DECAY);
+				alive = alive || chargeDown > 0;
+			}
+			publishCharge();
+			if (!alive) window.clearInterval(decayTimer);
+		}, 32);
+	};
+
+	const atTop = () => window.scrollY <= 1;
+	const atBottom = () =>
+		window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+
+	const go = (url: string) => {
+		if (navigating || !url) return;
+		navigating = true;
+		playChargeConfirm();
+		resetCharge();
+		navigate(url);
+	};
+
+	const applyCharge = (dir: "up" | "down", delta: number) => {
+		const root = shell();
+		if (!root || navigating) return;
+
+		if (dir === "up") {
+			const url = root.dataset.upUrl || "";
+			if (!url) return; /* Grow: no up→Home */
+			chargeDown = 0;
+			chargeUp = Math.min(CHARGE_MAX, chargeUp + delta);
+			playChargeTick(chargeUp / CHARGE_MAX);
+			wakeHint("up");
+			publishCharge();
+			if (chargeUp >= CHARGE_MAX) go(url);
+		} else {
+			const url = root.dataset.downUrl || "";
+			if (!url) return;
+			chargeUp = 0;
+			chargeDown = Math.min(CHARGE_MAX, chargeDown + delta);
+			playChargeTick(chargeDown / CHARGE_MAX);
+			wakeHint("down");
+			publishCharge();
+			if (chargeDown >= CHARGE_MAX) go(url);
+		}
+		startDecay();
+	};
+
+	const bindZoneChrome = () => {
+		chromeAbort?.abort();
+		navigating = false;
+		readProgress = 0;
+		sleepHints();
+		resetChargeSfx();
+		resetCharge();
+
+		const root = shell();
+		if (!root) return;
+
+		chromeAbort = new AbortController();
+		const { signal } = chromeAbort;
+		let ticking = false;
+
+		window.addEventListener(
+			"scroll",
+			() => {
+				if (ticking) return;
+				ticking = true;
+				window.requestAnimationFrame(() => {
+					ticking = false;
+					updateReadProgress();
+				});
+			},
+			{ passive: true, signal },
+		);
+		window.addEventListener("resize", () => layoutSapTracks(), { signal });
+
+		window.addEventListener(
+			"wheel",
+			(event) => {
+				if (navigating) return;
+				const dy = event.deltaY;
+				const canUp = Boolean(root.dataset.upUrl);
+				const canDown = Boolean(root.dataset.downUrl);
+				if (dy < 0 && atTop() && canUp) {
+					event.preventDefault();
+					applyCharge("up", -dy);
+				} else if (dy > 0 && atBottom() && canDown) {
+					event.preventDefault();
+					applyCharge("down", dy);
+				} else if (!atTop() && !atBottom()) {
+					resetCharge();
+					sleepHints();
+				}
+			},
+			{ passive: false, signal },
+		);
+
+		let touchY = 0;
+		window.addEventListener(
+			"touchstart",
+			(event) => {
+				touchY = event.touches[0]?.clientY ?? 0;
+			},
+			{ passive: true, signal },
+		);
+		window.addEventListener(
+			"touchmove",
+			(event) => {
+				if (navigating || !event.touches[0]) return;
+				const y = event.touches[0].clientY;
+				const dy = touchY - y;
+				touchY = y;
+				const canUp = Boolean(root.dataset.upUrl);
+				const canDown = Boolean(root.dataset.downUrl);
+				if (dy < 0 && atTop() && canUp) applyCharge("up", -dy * 1.6);
+				else if (dy > 0 && atBottom() && canDown) applyCharge("down", dy * 1.6);
+				else if (!atTop() && !atBottom()) sleepHints();
+			},
+			{ passive: true, signal },
+		);
+
+		updateReadProgress();
+	};
+
+	bindZoneChrome();
+	document.addEventListener("astro:page-load", bindZoneChrome);
+</script>
+
+<style is:global>
+	.zone-shell {
+		--rail-w: 9.25rem;
+		min-height: 100vh;
+	}
+	.zone-rail {
+		position: fixed;
+		top: 0;
+		left: 0;
+		z-index: 20;
+		display: flex;
+		align-items: center;
+		justify-content: flex-start;
+		width: var(--rail-w);
+		height: 100vh;
+		padding: 1.5rem 0.75rem 6.5rem 1.15rem;
+		box-sizing: border-box;
+		overflow: visible;
+		opacity: 1;
+		transform: translateX(0);
+		pointer-events: auto;
+		transition:
+			transform 0.48s cubic-bezier(0.33, 1, 0.68, 1),
+			opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+		will-change: transform, opacity;
+	}
+	.zone-shell.axis-locked .zone-rail {
+		transform: translateX(calc(-1 * var(--rail-w) - 0.75rem));
+		opacity: 0;
+		pointer-events: none;
+	}
+	.zone-canvas {
+		width: min(var(--page-width), calc(100% - 2 * var(--page-gutter)));
+		max-width: 100%;
+		margin-inline: auto;
+		padding: 2.4rem var(--page-gutter) 140px;
+		box-sizing: border-box;
+	}
+	@media (max-width: 720px) {
+		.zone-shell {
+			--rail-w: 3.5rem;
+		}
+		.zone-rail {
+			padding-left: 0.85rem;
+			padding-right: 0.35rem;
+			justify-content: center;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.zone-rail {
+			transition: none;
+		}
+		.zone-shell.axis-locked .zone-rail {
+			transform: none;
+		}
+	}
+</style>

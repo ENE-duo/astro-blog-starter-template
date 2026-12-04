@@ -1,0 +1,664 @@
+---
+import { ZONES, ZONE_FEEDS, type ZoneSlug } from "../consts";
+
+interface Props {
+	mode?: "home" | "zone";
+	activeZone?: ZoneSlug;
+}
+
+const { mode = "home", activeZone } = Astro.props;
+
+const axisOrder = [...ZONES].reverse(); // Grow → Sprout → Root (top to bottom)
+const accents = Object.fromEntries(ZONES.map((z) => [z.slug, z.accent])) as Record<ZoneSlug, string>;
+---
+
+<nav
+	class:list={["growth-axis", mode === "home" && "is-home", mode === "zone" && "is-zone"]}
+	aria-label="生长轴导航"
+	data-growth-axis
+	data-mode={mode}
+	transition:name="growth-axis"
+	style={`--rootAccent: ${accents.root}; --sproutAccent: ${accents.sprout}; --growAccent: ${accents.grow};${activeZone ? ` --activeAccent: ${accents[activeZone]};` : ""}`}
+>
+	<div class="growth-axis__trunk" aria-hidden="true"></div>
+	{
+		mode === "zone" && (
+			<div class="axis-sap" aria-hidden="true">
+				{/* Adjacent-segment sap only: active ↔ neighbor (no tip beads) */}
+				<div class="axis-sap__ray axis-sap__ray--up" data-sap-up>
+					<span class="axis-sap__core" />
+					<span class="axis-sap__bloom" />
+				</div>
+				<div class="axis-sap__ray axis-sap__ray--down" data-sap-down>
+					<span class="axis-sap__core" />
+					<span class="axis-sap__bloom" />
+				</div>
+			</div>
+		)
+	}
+
+	{
+		axisOrder.map((zone) => {
+			const feeds = ZONE_FEEDS[zone.slug];
+			const isActive = activeZone === zone.slug;
+			return (
+				<div
+					class:list={["growth-node", `growth-node--${zone.slug}`, isActive && "is-active"]}
+					data-zone={zone.slug}
+				>
+					<a
+						class="growth-node__hub"
+						href={`/${zone.slug}/`}
+						data-zone={zone.slug}
+						aria-current={isActive ? "page" : undefined}
+					>
+						<span class="growth-node__dot" aria-hidden="true" />
+						<span class="growth-node__label">{zone.title}</span>
+					</a>
+
+					{mode === "home" && feeds.length > 0 && (
+						<ul class="growth-leaves">
+							{feeds.map((leaf, i) => {
+								const line = leaf.body ? `${leaf.title}  ·  ${leaf.body}` : leaf.title;
+								const isEmpty = Boolean(leaf.empty) || !leaf.body;
+								return (
+									<li class:list={["growth-leaf", i === feeds.length - 1 && "is-last", isEmpty && "is-empty"]}>
+										<a
+											class:list={["growth-leaf__link", isEmpty && "is-empty"]}
+											href={leaf.href}
+											data-zone={zone.slug}
+										>
+											<span class="growth-leaf__rail" aria-hidden="true" />
+											<span class="growth-leaf__track">
+												{isEmpty ? (
+													<span class="growth-leaf__preview is-static">{leaf.title}</span>
+												) : (
+													<>
+														<span class="growth-leaf__preview">{leaf.title}</span>
+														<span class="growth-leaf__marquee" data-marquee aria-hidden="true">
+															<span class="growth-leaf__text">{line}</span>
+															<span class="growth-leaf__text">{line}</span>
+														</span>
+													</>
+												)}
+											</span>
+										</a>
+									</li>
+								);
+							})}
+						</ul>
+					)}
+				</div>
+			);
+		})
+	}
+
+	<a class="growth-seed" href="/" data-zone="seed" aria-label="Seed/Home · 回到首页">
+		<span class="growth-seed__dot" aria-hidden="true" />
+		<span class="growth-seed__label">Seed/Home</span>
+	</a>
+</nav>
+
+<script>
+	/** Hover-only scroll; ~36px/s based on one copy width */
+	const MARQUEE_PX_PER_SEC = 36;
+
+	const measureMarquee = (el: HTMLElement) => {
+		const text = el.querySelector<HTMLElement>(".growth-leaf__text");
+		if (!text) return;
+		const unit = text.scrollWidth;
+		if (unit <= 0) return;
+		const duration = Math.max(8, Math.min(32, unit / MARQUEE_PX_PER_SEC));
+		el.style.setProperty("--marquee-duration", `${duration.toFixed(1)}s`);
+		el.classList.add("is-ready");
+	};
+
+	const initMarquee = () => {
+		document.querySelectorAll<HTMLElement>("[data-marquee]").forEach(measureMarquee);
+	};
+
+	initMarquee();
+	window.addEventListener("resize", initMarquee);
+	document.addEventListener("astro:page-load", initMarquee);
+</script>
+
+<style>
+	.growth-axis {
+		--axis-line: #e6e6e6;
+		--leaf-muted: #8a8a8a;
+		--dot-size: 0.75rem;
+		--hub-h: 1.2rem;
+		--trunk-w: 1.5px;
+		--hub-gap: 0.7rem;
+		--axis-pad-y: 0.35rem;
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 1.55rem;
+		padding: var(--axis-pad-y) 0;
+		isolation: isolate;
+	}
+	.growth-axis__trunk {
+		position: absolute;
+		/* Horizontal: through every dot center. Vertical: Grow center → Seed center. */
+		left: calc((var(--dot-size) - var(--trunk-w)) / 2);
+		top: calc(var(--axis-pad-y) + var(--hub-h) / 2);
+		bottom: calc(var(--axis-pad-y) + var(--hub-h) / 2);
+		width: var(--trunk-w);
+		background: var(--axis-line);
+		z-index: 0;
+	}
+	.growth-node {
+		position: relative;
+		z-index: 1;
+		width: 100%;
+		min-width: 0;
+	}
+	.growth-node__hub,
+	.growth-seed {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--hub-gap);
+		height: var(--hub-h);
+		text-decoration: none;
+		transform: translateX(0);
+	}
+	.growth-node__hub {
+		color: #6b6b6b;
+		transition:
+			color 0.22s ease,
+			transform 0.2s ease,
+			filter 0.2s ease;
+	}
+	.growth-node__dot,
+	.growth-seed__dot {
+		flex: none;
+		box-sizing: border-box;
+		width: var(--dot-size);
+		height: var(--dot-size);
+		border-radius: 50%;
+	}
+	.growth-node__dot {
+		border: 1.5px solid #c8c8c8;
+		background: #fff;
+		transition:
+			border-color 0.22s ease,
+			background-color 0.22s ease,
+			box-shadow 0.22s ease,
+			transform 0.2s ease;
+	}
+	.growth-node__label,
+	.growth-seed__label {
+		display: inline-block;
+		font-size: 1.15rem;
+		font-weight: 700;
+		letter-spacing: 0.03em;
+		line-height: 1;
+		text-decoration: underline;
+		text-decoration-style: dotted;
+		text-decoration-color: transparent;
+		text-decoration-thickness: 1.5px;
+		text-underline-offset: 0.3em;
+		transform: translateX(0);
+		transition:
+			color 0.22s ease,
+			transform 0.22s ease,
+			letter-spacing 0.22s ease,
+			text-decoration-color 0.22s ease,
+			filter 0.2s ease;
+	}
+	.growth-node--grow {
+		--node-accent: var(--growAccent);
+	}
+	.growth-node--sprout {
+		--node-accent: var(--sproutAccent);
+	}
+	.growth-node--root {
+		--node-accent: var(--rootAccent);
+	}
+	.growth-node__hub:hover,
+	.growth-node__hub:focus-visible,
+	.growth-node.is-lit .growth-node__hub,
+	.growth-node.is-active .growth-node__hub {
+		color: var(--node-accent);
+	}
+	/* Text-only hover motion — dots stay put */
+	.growth-node__hub:hover .growth-node__label,
+	.growth-node__hub:focus-visible .growth-node__label,
+	.growth-node.is-lit .growth-node__label {
+		transform: translateX(3px);
+		letter-spacing: 0.05em;
+		text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+		filter: brightness(1.04);
+	}
+	.growth-node__hub:active .growth-node__label {
+		transform: translateX(1px);
+		filter: brightness(0.97);
+	}
+	.growth-node.is-active .growth-node__label {
+		text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+	}
+	/* Fill + soft ring only — node stays put (no translate / scale) */
+	.growth-node.is-lit .growth-node__dot,
+	.growth-node.is-active .growth-node__dot,
+	.growth-node__hub:hover .growth-node__dot,
+	.growth-node__hub:focus-visible .growth-node__dot,
+	.growth-node__hub:active .growth-node__dot {
+		border-color: var(--node-accent);
+		background: var(--node-accent);
+		box-shadow:
+			0 0 0 3px color-mix(in srgb, var(--node-accent) 22%, transparent),
+			0 0 10px color-mix(in srgb, var(--node-accent) 28%, transparent);
+	}
+	.growth-node__hub:active .growth-node__dot {
+		box-shadow: 0 0 0 2px color-mix(in srgb, var(--node-accent) 28%, transparent);
+	}
+	.growth-node__hub:focus-visible {
+		outline: 2px solid var(--node-accent);
+		outline-offset: 4px;
+		border-radius: 2px;
+	}
+	.growth-leaves {
+		list-style: none;
+		margin: 0.5rem 0 0 calc(var(--dot-size) / 2);
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.55rem;
+		min-width: 0;
+	}
+	.growth-leaf__link {
+		--leaf-fs: 0.92rem;
+		--leaf-lh: 1.35;
+		display: grid;
+		grid-template-columns: calc(var(--dot-size) / 2 + var(--hub-gap) - 0.35rem) minmax(0, 1fr);
+		align-items: center;
+		column-gap: 0.35rem;
+		min-width: 0;
+		max-width: 18.5rem;
+		padding: 0.22rem 0.55rem 0.22rem 0.2rem;
+		border-radius: 6px;
+		color: var(--leaf-muted);
+		text-decoration: none;
+		transition:
+			color 0.2s ease,
+			background-color 0.2s ease,
+			box-shadow 0.2s ease;
+	}
+	.growth-leaf__rail {
+		display: block;
+		width: 100%;
+		height: 1px;
+		margin: 0;
+		background: #d8d8d8;
+		justify-self: stretch;
+		align-self: center;
+		/* CJK glyphs sit optically high — nudge rail to optical midline */
+		transform: translateY(-1px);
+		transition:
+			background-color 0.2s ease,
+			height 0.2s ease,
+			transform 0.2s ease;
+	}
+	.growth-leaf__track {
+		position: relative;
+		display: flex;
+		align-items: center;
+		overflow: hidden;
+		min-width: 0;
+		height: calc(var(--leaf-fs) * var(--leaf-lh));
+	}
+	.growth-leaf__preview {
+		display: block;
+		width: 100%;
+		overflow: hidden;
+		font-size: var(--leaf-fs);
+		line-height: var(--leaf-lh);
+		letter-spacing: 0.01em;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		transition: opacity 0.18s ease;
+	}
+	.growth-leaf__preview.is-static {
+		color: #a0a0a0;
+	}
+	.growth-leaf__marquee {
+		position: absolute;
+		inset: 0 auto 0 0;
+		display: flex;
+		align-items: center;
+		width: max-content;
+		height: 100%;
+		opacity: 0;
+		pointer-events: none;
+		white-space: nowrap;
+		will-change: transform;
+	}
+	.growth-leaf__text {
+		display: inline-block;
+		flex: none;
+		padding-right: 2.4rem;
+		font-size: var(--leaf-fs);
+		line-height: var(--leaf-lh);
+		letter-spacing: 0.01em;
+	}
+	/* Idle: title only. Hover/focus: scroll title + body */
+	.growth-leaf__link:hover:not(.is-empty),
+	.growth-leaf__link:focus-visible:not(.is-empty) {
+		color: color-mix(in srgb, var(--node-accent) 82%, #333);
+		background: color-mix(in srgb, var(--node-accent) 10%, #fff);
+		box-shadow: inset 2px 0 0 var(--node-accent);
+	}
+	.growth-leaf__link:hover:not(.is-empty) .growth-leaf__rail,
+	.growth-leaf__link:focus-visible:not(.is-empty) .growth-leaf__rail {
+		height: 2px;
+		background: var(--node-accent);
+		transform: translateY(-1px);
+	}
+	.growth-leaf__link:hover:not(.is-empty) .growth-leaf__preview,
+	.growth-leaf__link:focus-visible:not(.is-empty) .growth-leaf__preview {
+		opacity: 0;
+	}
+	.growth-leaf__link:hover:not(.is-empty) .growth-leaf__marquee.is-ready,
+	.growth-leaf__link:focus-visible:not(.is-empty) .growth-leaf__marquee.is-ready {
+		opacity: 1;
+		animation: leaf-marquee-loop var(--marquee-duration, 14s) linear infinite;
+	}
+	.growth-node.is-lit .growth-leaf__link:not(:hover):not(:focus-visible) {
+		color: color-mix(in srgb, var(--node-accent) 55%, #8a8a8a);
+	}
+	.growth-leaf__link:focus-visible {
+		outline: 2px solid var(--node-accent);
+		outline-offset: 2px;
+	}
+	.growth-seed {
+		position: relative;
+		z-index: 1;
+		color: #8a8a8a;
+		transition: color 0.22s ease;
+	}
+	.growth-seed__dot {
+		border: 1.5px solid #2f3030;
+		background: #2f3030;
+		transition: box-shadow 0.2s ease, border-color 0.2s ease;
+	}
+	.growth-seed:hover,
+	.growth-seed:focus-visible,
+	.growth-seed.is-lit {
+		color: #555;
+	}
+	.growth-seed:hover .growth-seed__label,
+	.growth-seed:focus-visible .growth-seed__label,
+	.growth-seed.is-lit .growth-seed__label {
+		transform: translateX(3px);
+		letter-spacing: 0.05em;
+		text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+		filter: brightness(1.04);
+	}
+	.growth-seed:active .growth-seed__label {
+		transform: translateX(1px);
+		filter: brightness(0.97);
+	}
+	.growth-seed:hover .growth-seed__dot,
+	.growth-seed:focus-visible .growth-seed__dot,
+	.growth-seed.is-lit .growth-seed__dot {
+		box-shadow: 0 0 0 3px rgba(47, 48, 48, 0.1);
+	}
+	.growth-seed:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: 4px;
+		border-radius: 2px;
+	}
+	@keyframes leaf-marquee-loop {
+		from {
+			transform: translateX(0);
+		}
+		to {
+			transform: translateX(-50%);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.growth-node__hub,
+		.growth-leaf__link,
+		.growth-seed,
+		.growth-node__dot,
+		.growth-node__label,
+		.growth-seed__label {
+			transition: none;
+		}
+		.growth-leaf__link:hover:not(.is-empty) .growth-leaf__marquee.is-ready,
+		.growth-leaf__link:focus-visible:not(.is-empty) .growth-leaf__marquee.is-ready {
+			animation: none;
+			opacity: 0;
+		}
+		.growth-leaf__link:hover:not(.is-empty) .growth-leaf__preview,
+		.growth-leaf__link:focus-visible:not(.is-empty) .growth-leaf__preview {
+			opacity: 1;
+		}
+		.growth-leaf__link:hover,
+		.growth-node__hub:hover .growth-node__label,
+		.growth-seed:hover .growth-seed__label {
+			transform: none;
+			filter: none;
+			letter-spacing: 0.03em;
+		}
+	}
+	@media (max-width: 820px) {
+		.growth-leaf__link {
+			max-width: 16rem;
+		}
+	}
+
+	/* —— Zone mode: home-scale type/dots, axis length ≈ 2× natural stack —— */
+	.growth-axis.is-zone {
+		--zone-stack-h: calc(4 * var(--hub-h) + 3 * 1.55rem);
+		width: max-content;
+		max-width: 100%;
+		height: calc(var(--zone-stack-h) * 2);
+		padding: 0;
+		gap: 0;
+		justify-content: space-between;
+		overflow: visible;
+		box-sizing: border-box;
+	}
+	.growth-axis.is-zone .growth-axis__trunk {
+		top: calc(var(--hub-h) / 2);
+		bottom: calc(var(--hub-h) / 2);
+		z-index: 0;
+	}
+	/*
+	  Adjacent sap (zone):
+	  - down: read + charge → active → next neighbor only (e.g. Sprout→Root)
+	  - up:   charge → active → prev neighbor only (e.g. Sprout→Grow)
+	*/
+	.axis-sap {
+		--sap-accent: var(--activeAccent, var(--zoneAccent, #6fa84a));
+		--sap-down: 0;
+		--sap-up: 0;
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		pointer-events: none;
+	}
+	.axis-sap__ray {
+		position: absolute;
+		left: calc((var(--dot-size) - 3px) / 2);
+		width: 3px;
+		border-radius: 999px;
+		overflow: visible;
+	}
+	.axis-sap__ray[hidden] {
+		display: none !important;
+	}
+	.axis-sap__core,
+	.axis-sap__bloom {
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		pointer-events: none;
+		will-change: transform, filter;
+	}
+	/* Soft outer glow sheath */
+	.axis-sap__bloom {
+		left: -4px;
+		right: -4px;
+		width: auto;
+		filter: blur(3.5px);
+		opacity: 0.55;
+	}
+	.axis-sap__ray--down {
+		top: 0;
+		height: 0;
+	}
+	.axis-sap__ray--down .axis-sap__core,
+	.axis-sap__ray--down .axis-sap__bloom {
+		transform: scaleY(var(--sap-down, 0));
+		transform-origin: top center;
+		transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+	.axis-sap__ray--down .axis-sap__core {
+		background:
+			linear-gradient(
+				180deg,
+				#fff 0%,
+				var(--sap-accent) 12%,
+				color-mix(in srgb, var(--sap-accent) 88%, #1a3a12) 55%,
+				color-mix(in srgb, var(--sap-accent) 35%, transparent) 100%
+			);
+		box-shadow:
+			0 0 0 1px color-mix(in srgb, var(--sap-accent) 35%, transparent),
+			0 0 12px color-mix(in srgb, var(--sap-accent) 50%, transparent);
+		mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 100%);
+	}
+	.axis-sap__ray--down .axis-sap__bloom {
+		background: linear-gradient(
+			180deg,
+			color-mix(in srgb, var(--sap-accent) 90%, #fff) 0%,
+			color-mix(in srgb, var(--sap-accent) 40%, transparent) 100%
+		);
+	}
+	.axis-sap__ray--up {
+		top: 0;
+		height: 0;
+	}
+	.axis-sap__ray--up .axis-sap__core,
+	.axis-sap__ray--up .axis-sap__bloom {
+		transform: scaleY(var(--sap-up, 0));
+		transform-origin: bottom center;
+		transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+	}
+	.axis-sap__ray--up .axis-sap__core {
+		background:
+			linear-gradient(
+				0deg,
+				#fff 0%,
+				var(--sap-accent) 18%,
+				color-mix(in srgb, var(--sap-accent) 45%, transparent) 100%
+			);
+		box-shadow:
+			0 0 0 1px color-mix(in srgb, var(--sap-accent) 40%, transparent),
+			0 0 14px color-mix(in srgb, var(--sap-accent) 55%, transparent);
+		mask-image: linear-gradient(0deg, #000 0%, #000 65%, transparent 100%);
+	}
+	.axis-sap__ray--up .axis-sap__bloom {
+		background: linear-gradient(
+			0deg,
+			color-mix(in srgb, var(--sap-accent) 85%, #fff) 0%,
+			transparent 100%
+		);
+	}
+	/* Flowing sap shimmer while any progress visible */
+	.axis-sap__ray--down .axis-sap__core::after,
+	.axis-sap__ray--up .axis-sap__core::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		background: linear-gradient(
+			180deg,
+			transparent 0%,
+			color-mix(in srgb, #fff 55%, transparent) 45%,
+			transparent 70%
+		);
+		background-size: 100% 220%;
+		opacity: 0;
+		animation: none;
+	}
+	.growth-axis.has-sap-flow .axis-sap__ray--down .axis-sap__core::after,
+	.growth-axis.is-charging-down .axis-sap__ray--down .axis-sap__core::after {
+		opacity: 0.7;
+		animation: sap-flow-down 1.35s linear infinite;
+	}
+	.growth-axis.is-charging-up .axis-sap__ray--up .axis-sap__core::after {
+		opacity: 0.85;
+		animation: sap-flow-up 0.85s linear infinite;
+	}
+	@keyframes sap-flow-down {
+		from {
+			background-position: 0 -40%;
+		}
+		to {
+			background-position: 0 140%;
+		}
+	}
+	@keyframes sap-flow-up {
+		from {
+			background-position: 0 140%;
+		}
+		to {
+			background-position: 0 -40%;
+		}
+	}
+	.growth-axis.is-charging-down .axis-sap__ray--down .axis-sap__core,
+	.growth-axis.is-charging-down .axis-sap__ray--down .axis-sap__bloom {
+		transition: transform 0.1s cubic-bezier(0.34, 1.7, 0.64, 1);
+	}
+	.growth-axis.is-charging-down .axis-sap__ray--down .axis-sap__core {
+		filter: saturate(1.25) brightness(1.1);
+	}
+	.growth-axis.is-charging-down .axis-sap__ray--down .axis-sap__bloom {
+		opacity: 0.75;
+		filter: blur(3.5px) saturate(1.2) brightness(1.08);
+	}
+	.growth-axis.is-charging-up .axis-sap__ray--up .axis-sap__core {
+		filter: saturate(1.3) brightness(1.12);
+	}
+	.growth-axis.is-charging-up .axis-sap__ray--up .axis-sap__bloom {
+		opacity: 0.8;
+		filter: blur(3.5px) saturate(1.25) brightness(1.1);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.axis-sap__ray--down .axis-sap__core,
+		.axis-sap__ray--down .axis-sap__bloom,
+		.axis-sap__ray--up .axis-sap__core,
+		.axis-sap__ray--up .axis-sap__bloom {
+			transition: none !important;
+		}
+		.axis-sap__ray--down .axis-sap__core::after,
+		.axis-sap__ray--up .axis-sap__core::after {
+			animation: none !important;
+		}
+	}
+	.growth-axis.is-zone .growth-node,
+	.growth-axis.is-zone .growth-seed {
+		z-index: 2;
+	}
+	.growth-axis.is-zone .growth-node.is-active .growth-node__hub {
+		color: var(--node-accent);
+	}
+	.growth-axis.is-zone .growth-node.is-active .growth-node__dot {
+		border-color: var(--node-accent);
+		background: var(--node-accent);
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--node-accent) 18%, transparent);
+	}
+	@media (max-width: 720px) {
+		.growth-axis.is-zone .growth-node__label,
+		.growth-axis.is-zone .growth-seed__label {
+			display: none;
+		}
+		.growth-axis.is-zone {
+			--hub-gap: 0;
+		}
+	}
+</style>

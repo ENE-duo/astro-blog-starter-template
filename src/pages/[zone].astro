@@ -1,6 +1,5 @@
 ---
-import BaseHead from "../components/BaseHead.astro";
-import Header from "../components/Header.astro";
+import ZoneLayout from "../layouts/ZoneLayout.astro";
 import { ZONES } from "../consts";
 
 export function getStaticPaths() {
@@ -10,38 +9,32 @@ export function getStaticPaths() {
 const zone = ZONES.find((item) => item.slug === Astro.params.zone)!;
 const isSprout = zone.slug === "sprout";
 const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
+
+const sproutSections = [
+	{ id: "chat", label: "Chatting" },
+	{ id: "work", label: "Work" },
+	{ id: "travel", label: "Experience" },
+] as const;
 ---
 
-<!doctype html>
-<html lang="zh-CN">
-	<head>
-		<BaseHead title={`${zone.title} · 分区`} description={zone.tip} />
-	</head>
-	<body>
-		<Header activeZone={zone.slug} zoneAccent={zone.accent} />
-		<main class="zone">
-			<div class="zone-head">
-				<h1 style={`color: ${zone.accent}`}>{zone.title}</h1>
-				<a class="zone-home" href="/">← Home</a>
-			</div>
-			<p class="zone-desc">{zone.blurb}</p>
-			{isSprout && <hr class="zone-rule" />}
+<ZoneLayout
+	title={`${zone.title} · 分区`}
+	description={zone.tip}
+	activeZone={zone.slug}
+	accent={zone.accent}
+	sections={isSprout ? [...sproutSections] : undefined}
+>
+	<article class="zone">
+		<h1 class="zone-title" style={`color: ${zone.accent}`}>{zone.title}</h1>
+		<p class="zone-desc">{zone.blurb}</p>
+		{isSprout && <hr class="zone-rule" />}
 
-			{
-				isSprout ? (
-					<div class="sprout-board" data-section="chat">
-						<div class="sprout-bar">
-							<div class="sprout-title-slot">
-								<p class="sprout-title" data-sprout-title>Chatting</p>
-							</div>
-							<div class="sprout-switch">
-								<button type="button" class="sprout-nav" data-dir="prev" aria-label="上一个板块">‹</button>
-								<button type="button" class="sprout-nav" data-dir="next" aria-label="下一个板块">›</button>
-							</div>
-						</div>
-						<div class="sprout-viewport">
-							<div class="sprout-track">
-								<section class="sprout-pane" data-pane="chat" aria-label="Chatting">
+		{
+			isSprout ? (
+				<div class="sprout-board" data-section="chat">
+					<div class="sprout-viewport">
+						<div class="sprout-track">
+							<section class="sprout-pane" data-pane="chat" aria-label="Chatting">
 									<div class="chat-about">
 										<p>
 											关于我：双非本科、大四毕业，目前在杭州。在一家做低空经济的公司写边缘 AI 算法。性格随和，话不多但想法多。业余也在和朋友做一些开源项目。这里是碎碎念区，偶尔更新日常和想法。
@@ -187,6 +180,10 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 											</div>
 										</div>
 									</article>
+									<hr class="chat-rule chat-rule--solid" />
+									<article class="chat-note">
+										<h2><span class="chat-dot" aria-hidden="true"></span>Series</h2>
+									</article>
 								</section>
 								<section class="sprout-pane" data-pane="work" aria-label="Work">
 									<article class="chat-note">
@@ -301,36 +298,23 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 					</p>
 				)
 			}
-		</main>
-	</body>
-</html>
+	</article>
+</ZoneLayout>
 
 {
 	isSprout && (
 		<script>
-			const board = document.querySelector(".sprout-board");
-			if (board) {
+			const bindSproutBoard = () => {
+				const board = document.querySelector(".sprout-board");
+				if (!(board instanceof HTMLElement) || board.dataset.bound === "1") return;
+				board.dataset.bound = "1";
+
 				const track = board.querySelector(".sprout-track");
 				const viewport = board.querySelector(".sprout-viewport");
-				const title = board.querySelector("[data-sprout-title]");
-				const buttons = board.querySelectorAll(".sprout-nav");
 				const order = ["chat", "work", "travel"] as const;
-				const titles = {
-					chat: "Chatting",
-					work: "Work",
-					travel: "Experience",
-				} as const;
 
 				const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 				let busy = false;
-
-				const syncButtons = (index: number) => {
-					buttons.forEach((button) => {
-						const buttonDir = button.getAttribute("data-dir");
-						if (buttonDir === "prev") button.toggleAttribute("disabled", index === 0 || busy);
-						if (buttonDir === "next") button.toggleAttribute("disabled", index === order.length - 1 || busy);
-					});
-				};
 
 				const applySection = (section: (typeof order)[number]) => {
 					const index = order.indexOf(section);
@@ -338,8 +322,7 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 					if (track instanceof HTMLElement) {
 						track.style.transform = `translateX(-${(index * 100) / order.length}%)`;
 					}
-					if (title instanceof HTMLElement) title.textContent = titles[section];
-					syncButtons(index);
+					document.dispatchEvent(new CustomEvent("garden:section-synced"));
 				};
 
 				const clearMotion = (el: HTMLElement) => {
@@ -349,21 +332,13 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 				};
 
 				const paint = (section: (typeof order)[number], dir?: "prev" | "next") => {
-					if (
-						!dir ||
-						reduceMotion ||
-						busy ||
-						!(title instanceof HTMLElement) ||
-						!(viewport instanceof HTMLElement)
-					) {
+					if (!dir || reduceMotion || busy || !(viewport instanceof HTMLElement)) {
 						applySection(section);
-						if (title instanceof HTMLElement) clearMotion(title);
 						if (viewport instanceof HTMLElement) clearMotion(viewport);
 						return;
 					}
 
 					busy = true;
-					syncButtons(order.indexOf(board.getAttribute("data-section") as (typeof order)[number]));
 					const outX = dir === "next" ? "-1.1rem" : "1.1rem";
 					const inX = dir === "next" ? "1.1rem" : "-1.1rem";
 					let finished = false;
@@ -373,17 +348,13 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 						if (finished) return;
 						finished = true;
 						window.clearTimeout(safetyTimer);
-						clearMotion(title);
 						clearMotion(viewport);
 						busy = false;
-						syncButtons(order.indexOf(section));
+						document.dispatchEvent(new CustomEvent("garden:section-synced"));
 					};
 
 					const fadePair = (x: string, opacity: string) => {
-						title.classList.add("is-sliding");
 						viewport.classList.add("is-sliding");
-						title.style.transform = `translateX(${x})`;
-						title.style.opacity = opacity;
 						viewport.style.transform = `translateX(${x})`;
 						viewport.style.opacity = opacity;
 					};
@@ -405,10 +376,7 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 					fadePair(outX, "0");
 					waitOpacity(viewport, () => {
 						applySection(section);
-						title.classList.remove("is-sliding");
 						viewport.classList.remove("is-sliding");
-						title.style.transform = `translateX(${inX})`;
-						title.style.opacity = "0";
 						viewport.style.transform = `translateX(${inX})`;
 						viewport.style.opacity = "0";
 						void viewport.offsetWidth;
@@ -419,20 +387,13 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 					});
 				};
 
-				const go = (dir: "prev" | "next") => {
+				document.addEventListener("garden:section", ((event: CustomEvent) => {
+					const section = event.detail?.section as (typeof order)[number] | undefined;
+					const dir = event.detail?.dir as "prev" | "next" | undefined;
+					if (!section || !order.includes(section)) return;
 					if (busy) return;
-					const current = Math.max(0, order.indexOf(board.getAttribute("data-section") as (typeof order)[number]));
-					const next = dir === "next" ? Math.min(current + 1, order.length - 1) : Math.max(current - 1, 0);
-					if (next === current) return;
-					paint(order[next], dir);
-				};
-
-				buttons.forEach((button) => {
-					button.addEventListener("click", () => {
-						const dir = button.getAttribute("data-dir");
-						if (dir === "prev" || dir === "next") go(dir);
-					});
-				});
+					paint(section, dir);
+				}) as EventListener);
 
 				paint("chat");
 
@@ -485,63 +446,21 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 						dragging = false;
 					});
 				});
-			}
+			};
+
+			bindSproutBoard();
+			document.addEventListener("astro:page-load", () => {
+				const board = document.querySelector<HTMLElement>(".sprout-board");
+				if (board) board.dataset.bound = "";
+				bindSproutBoard();
+			});
 		</script>
 	)
 }
 
 <style define:vars={{ sproutAccent, zoneAccent: zone.accent }}>
-	.zone-head {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 1rem;
+	.zone-title {
 		margin: 0 0 0.75rem;
-	}
-	.zone-home {
-		flex: none;
-		color: var(--zoneAccent);
-		font-size: 1.05em;
-		font-weight: 700;
-		line-height: 1.75;
-		text-decoration: none;
-		text-underline-offset: 0.28em;
-		text-decoration-thickness: 1.5px;
-		transform: translateX(0);
-		transition:
-			transform 0.2s ease,
-			text-decoration-color 0.2s ease,
-			filter 0.2s ease;
-	}
-	.zone-home:hover,
-	.zone-home:focus-visible {
-		text-decoration: underline;
-		text-decoration-skip-ink: none;
-		transform: translateX(-2px);
-		filter: brightness(1.06);
-	}
-	.zone-home:active {
-		transform: translateX(-1px);
-		filter: brightness(0.96);
-	}
-	.zone-home:focus-visible {
-		outline: 2px solid currentColor;
-		outline-offset: 4px;
-		border-radius: 2px;
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.zone-home {
-			transition: none;
-		}
-		.zone-home:hover,
-		.zone-home:focus-visible,
-		.zone-home:active {
-			transform: none;
-			filter: none;
-		}
-	}
-	.zone h1 {
-		margin: 0;
 		font-size: 1.15em;
 		font-weight: 700;
 		letter-spacing: 0.02em;
@@ -564,71 +483,7 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 	}
 	.sprout-board {
 		--sprout: var(--sproutAccent);
-	}
-	.sprout-bar {
-		position: relative;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		margin: 0.6rem 0 1.5rem;
-		min-height: 2.4rem;
-	}
-	/* Work / Experience: restore breathing room before Project / Concert */
-	.sprout-board[data-section="work"] .sprout-bar,
-	.sprout-board[data-section="travel"] .sprout-bar {
-		margin-bottom: calc(3.4rem + 2.5em);
-	}
-	.sprout-title-slot {
-		overflow: hidden;
-		min-width: 0;
-		flex: 1 1 auto;
-		padding-block: 0.15rem;
-		text-align: left;
-	}
-	.sprout-title {
-		margin: 0;
-		padding: 0.35rem 0 0;
-		color: var(--sprout);
-		font-size: 1.5em;
-		font-weight: 700;
-		letter-spacing: 0.02em;
-		line-height: 1.45;
-		text-align: left;
-		user-select: none;
-		will-change: transform, opacity;
-	}
-	.sprout-title.is-sliding {
-		transition:
-			transform 0.28s ease,
-			opacity 0.28s ease;
-	}
-	.sprout-switch {
-		position: static;
-		display: flex;
-		flex: none;
-		align-items: center;
-		gap: 0.15rem;
-		margin-right: -0.15rem;
-		transform: none;
-	}
-	.sprout-nav {
-		width: 1.55rem;
-		height: 2.1rem;
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--sprout);
-		font-size: 1.7rem;
-		line-height: 1;
-		cursor: pointer;
-	}
-	.sprout-nav:hover:not(:disabled) {
-		opacity: 0.72;
-	}
-	.sprout-nav:disabled {
-		opacity: 0.28;
-		cursor: default;
+		margin-top: 0.35rem;
 	}
 	.sprout-viewport {
 		overflow: hidden;
@@ -1084,7 +939,6 @@ const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 		opacity: 0.78;
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.sprout-title.is-sliding,
 		.sprout-viewport.is-sliding {
 			transition: none;
 		}

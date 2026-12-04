@@ -1,0 +1,94 @@
+---
+import { ClientRouter } from "astro:transitions";
+import BaseHead from "../components/BaseHead.astro";
+
+interface Props {
+	title: string;
+	description: string;
+	image?: string;
+}
+
+const { title, description, image } = Astro.props;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<BaseHead title={title} description={description} image={image} />
+		<ClientRouter />
+		<style is:global>
+			/*
+			  Avoid ghosting: never show old+new snapshots overlapping with offset.
+			  Root = opacity-only crossfade; growth-axis = morph group + new only.
+			*/
+			::view-transition-old(root),
+			::view-transition-new(root) {
+				animation-duration: 0.42s;
+				animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+				mix-blend-mode: normal;
+			}
+			::view-transition-old(root) {
+				animation-name: garden-vt-fade-out;
+				z-index: 1;
+			}
+			::view-transition-new(root) {
+				animation-name: garden-vt-fade-in;
+				z-index: 2;
+			}
+
+			::view-transition-group(growth-axis) {
+				animation-duration: 0.5s;
+				animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+			}
+			/* Hide old axis snapshot immediately — prevents double labels */
+			::view-transition-old(growth-axis) {
+				animation: none;
+				opacity: 0;
+				mix-blend-mode: normal;
+			}
+			::view-transition-new(growth-axis) {
+				animation: garden-vt-axis-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+				mix-blend-mode: normal;
+				height: 100%;
+			}
+
+			@keyframes garden-vt-fade-in {
+				from {
+					opacity: 0;
+				}
+				to {
+					opacity: 1;
+				}
+			}
+			@keyframes garden-vt-fade-out {
+				from {
+					opacity: 1;
+				}
+				to {
+					opacity: 0;
+				}
+			}
+			@keyframes garden-vt-axis-in {
+				from {
+					opacity: 0.35;
+				}
+				to {
+					opacity: 1;
+				}
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				::view-transition-old(root),
+				::view-transition-new(root),
+				::view-transition-old(growth-axis),
+				::view-transition-new(growth-axis),
+				::view-transition-group(growth-axis) {
+					animation-duration: 0.01ms !important;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<slot />
+	</body>
+</html>

@@ -1,140 +1,447 @@
 ---
-import BaseHead from "../components/BaseHead.astro";
+import { fade } from "astro:transitions";
 import Header from "../components/Header.astro";
+import GrowthAxis from "../components/GrowthAxis.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
 import { SITE_TITLE, SITE_DESCRIPTION, ZONES } from "../consts";
 
 const [root, sprout, grow] = ZONES;
+const manifestoFade = fade({ duration: "0.4s", easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
 ---
 
-<!doctype html>
-<html lang="zh-CN">
-	<head>
-		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
-	</head>
-	<body>
+<BaseLayout title={SITE_TITLE} description={SITE_DESCRIPTION}>
+	<div
+		class="home-shell"
+		data-home-shell
+		data-up-url="/root/"
+		style={`--zoneAccent: ${root.accent};`}
+	>
+		<p class="overscroll-hint overscroll-hint--top">继续向上，扎进学术根基 Root ↑</p>
+		<div class="charge-bar charge-bar--top" data-charge="up" aria-hidden="true">
+			<span class="charge-bar__fill"></span>
+		</div>
+
 		<Header size="home" />
-		<main class="bio">
-			<div class="bio-group">
-				<p class="lead">
-					Hi，我是 dwoduo。一个在代码里种树的人。<br />
-					白天，把模型塞进小小的端侧；闲暇，把日子揉进几行代码。
-				</p>
-			</div>
-			<div class="bio-group">
-				<p>
-					心里有很多还没成型的念头，和一个模糊的梦。它们像种子一样，正埋在土里。<br />
-					所以，我会把做过的项目、走过的路，还有一些碎碎念，一点点搬到这里。<br />
-					然后一边记录，一边等它们扎根，发芽，野蛮生长。
-				</p>
-			</div>
-			<div class="motto-wrap">
-				<p class="motto">
-					Take <a class="zone-link zone-root" href="/root/" data-tip={root.tip} title={root.tip}>root</a>,
-					<a
-						class="zone-link zone-sprout"
-						href="/sprout/"
-						data-tip={sprout.tip}
-						title={sprout.tip}>sprout</a>, and then <a
-						class="zone-link zone-grow"
-						href="/grow/"
-						data-tip={grow.tip}
-						title={grow.tip}>grow</a> wildly
-				</p>
-				<p class="zone-hint" aria-live="polite"></p>
-			</div>
+		<main class="garden">
+			<section class="garden-grid" aria-label="数字花园">
+				<aside class="manifesto" transition:animate={manifestoFade}>
+					<a class="manifesto-identity" href="/">
+						<img src="/avatar.jpg" alt="" width="96" height="96" />
+						<span>
+							<strong>dwoduo</strong>
+							<small>嵌入式 AI 算法 · 端侧性能优化</small>
+						</span>
+					</a>
+
+					<div class="manifesto-copy">
+						<p class="lead">
+							Hi，我是 dwoduo。一个在代码里种树的人。<br />
+							白天，把模型塞进小小的端侧；闲暇，把日子揉进几行代码。
+						</p>
+						<p class="manifesto-verse">
+							<span>心里有很多还没成型的念头，和一个模糊的梦。它们像种子一样，正埋在土里。</span>
+							<span>所以，我会把做过的项目、走过的路，还有一些碎碎念，一点点搬到这里。</span>
+							<span>然后一边记录，一边等它们扎根，发芽，野蛮生长。</span>
+						</p>
+					</div>
+
+					<div class="motto-wrap">
+						<p class="motto">
+							Take <a
+								class="zone-link zone-root"
+								href="/root/"
+								data-zone="root"
+								data-tip={root.tip}
+								title={root.tip}>root</a>,
+							<a
+								class="zone-link zone-sprout"
+								href="/sprout/"
+								data-zone="sprout"
+								data-tip={sprout.tip}
+								title={sprout.tip}>sprout</a>, and then <a
+								class="zone-link zone-grow"
+								href="/grow/"
+								data-zone="grow"
+								data-tip={grow.tip}
+								title={grow.tip}>grow</a> wildly
+						</p>
+						<p class="zone-hint" aria-live="polite"></p>
+					</div>
+				</aside>
+
+				<div class="garden-axis">
+					<GrowthAxis mode="home" />
+				</div>
+			</section>
 		</main>
-	</body>
-</html>
+	</div>
+</BaseLayout>
 
 <script>
-	const wrap = document.querySelector(".motto-wrap");
-	if (wrap) {
-		const hint = wrap.querySelector(".zone-hint");
-		const links = wrap.querySelectorAll(".zone-link");
-		let hideTimer = 0;
+	import { navigate } from "astro:transitions/client";
+	import { playChargeConfirm, playChargeTick, resetChargeSfx } from "../lib/charge-sfx";
 
-		const tones = ["zone-root", "zone-sprout", "zone-grow"];
+	const tones = ["zone-root", "zone-sprout", "zone-grow"] as const;
+	let hideTimer = 0;
 
-		const show = (link: Element) => {
-			if (!hint) return;
-			window.clearTimeout(hideTimer);
-			hint.textContent = link.getAttribute("data-tip") ?? "";
-			hint.classList.remove(...tones);
-			const tone = tones.find((name) => link.classList.contains(name));
-			if (tone) hint.classList.add(tone);
-			if (hint.classList.contains("is-visible")) return;
-			void hint.offsetWidth;
-			hint.classList.add("is-visible");
-		};
+	const gardenRoot = () => document.querySelector(".garden");
 
-		const hide = () => {
-			if (!hint) return;
-			hideTimer = window.setTimeout(() => {
-				hint.classList.remove("is-visible");
-			}, 80);
-		};
+	/* —— Seed → Root：轴上向上，顶边蓄力（静默提示至滚轮） —— */
+	const HOME_CHARGE_MAX = 900;
+	const HOME_CHARGE_DECAY = 28;
+	let homeAbort: AbortController | null = null;
+	let homeCharge = 0;
+	let homeDecay = 0;
+	let homeHintSleep = 0;
+	let homeNavigating = false;
 
-		const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+	const homeShell = () => document.querySelector<HTMLElement>("[data-home-shell]");
+	const atTop = () => window.scrollY <= 1;
 
-		const sproutSeed = (link: HTMLElement) => {
-			if (reduceMotion) return;
-			const seed = document.createElement("span");
-			seed.className = "zone-seed";
-			seed.setAttribute("aria-hidden", "true");
-			const rect = link.getBoundingClientRect();
-			const wrapRect = wrap.getBoundingClientRect();
-			seed.style.left = `${rect.left - wrapRect.left + rect.width / 2}px`;
-			seed.style.top = `${rect.bottom - wrapRect.top - 2}px`;
-			seed.style.background = getComputedStyle(link).color;
-			wrap.appendChild(seed);
-			seed.addEventListener("animationend", () => seed.remove(), { once: true });
-		};
+	const wakeHomeHint = () => {
+		const hint = document.querySelector<HTMLElement>("[data-home-shell] .overscroll-hint--top");
+		hint?.classList.add("is-awake");
+		window.clearTimeout(homeHintSleep);
+		homeHintSleep = window.setTimeout(() => {
+			hint?.classList.remove("is-awake");
+		}, 1000);
+	};
 
-		links.forEach((link) => {
-			link.addEventListener("mouseenter", () => show(link));
-			link.addEventListener("mouseleave", hide);
-			link.addEventListener("focus", () => show(link));
-			link.addEventListener("blur", hide);
-			link.addEventListener("pointerdown", () => {
-				if (link instanceof HTMLElement) sproutSeed(link);
-			});
+	const setHomeChargeUi = (amount: number) => {
+		const bar = document.querySelector<HTMLElement>("[data-home-shell] [data-charge='up']");
+		if (!bar) return;
+		const ratio = Math.min(1, amount / HOME_CHARGE_MAX);
+		bar.style.setProperty("--charge", ratio.toFixed(4));
+		bar.classList.toggle("is-active", ratio > 0.02);
+	};
+
+	const resetHomeCharge = () => {
+		homeCharge = 0;
+		setHomeChargeUi(0);
+	};
+
+	const startHomeDecay = () => {
+		window.clearInterval(homeDecay);
+		homeDecay = window.setInterval(() => {
+			if (homeCharge <= 0) {
+				window.clearInterval(homeDecay);
+				return;
+			}
+			homeCharge = Math.max(0, homeCharge - HOME_CHARGE_DECAY);
+			setHomeChargeUi(homeCharge);
+			if (homeCharge <= 0) window.clearInterval(homeDecay);
+		}, 32);
+	};
+
+	const goRoot = (url: string) => {
+		if (homeNavigating || !url) return;
+		homeNavigating = true;
+		playChargeConfirm();
+		resetHomeCharge();
+		navigate(url);
+	};
+
+	const applyHomeCharge = (delta: number) => {
+		const shell = homeShell();
+		if (!shell || homeNavigating) return;
+		const url = shell.dataset.upUrl || "/root/";
+		homeCharge = Math.min(HOME_CHARGE_MAX, homeCharge + delta);
+		playChargeTick(homeCharge / HOME_CHARGE_MAX);
+		wakeHomeHint();
+		setHomeChargeUi(homeCharge);
+		if (homeCharge >= HOME_CHARGE_MAX) goRoot(url);
+		else startHomeDecay();
+	};
+
+	const bindHomeOverscroll = () => {
+		homeAbort?.abort();
+		homeNavigating = false;
+		window.clearTimeout(homeHintSleep);
+		resetChargeSfx();
+		resetHomeCharge();
+		document.querySelectorAll<HTMLElement>("[data-home-shell] .overscroll-hint").forEach((el) => {
+			el.classList.remove("is-awake");
 		});
-	}
+
+		const shell = homeShell();
+		if (!shell) return;
+
+		homeAbort = new AbortController();
+		const { signal } = homeAbort;
+
+		window.addEventListener(
+			"wheel",
+			(event) => {
+				if (homeNavigating) return;
+				if (event.deltaY < 0 && atTop()) {
+					event.preventDefault();
+					applyHomeCharge(-event.deltaY);
+				} else if (!atTop()) {
+					resetHomeCharge();
+					document
+						.querySelector<HTMLElement>("[data-home-shell] .overscroll-hint--top")
+						?.classList.remove("is-awake");
+				}
+			},
+			{ passive: false, signal },
+		);
+
+		let touchY = 0;
+		window.addEventListener(
+			"touchstart",
+			(event) => {
+				touchY = event.touches[0]?.clientY ?? 0;
+			},
+			{ passive: true, signal },
+		);
+		window.addEventListener(
+			"touchmove",
+			(event) => {
+				if (homeNavigating || !event.touches[0]) return;
+				const y = event.touches[0].clientY;
+				const dy = touchY - y;
+				touchY = y;
+				if (dy < 0 && atTop()) applyHomeCharge(-dy * 1.6);
+			},
+			{ passive: true, signal },
+		);
+	};
+
+	bindHomeOverscroll();
+	document.addEventListener("astro:page-load", bindHomeOverscroll);
+
+	const light = (zone: string | null) => {
+		const root = gardenRoot();
+		if (!root) return;
+		root.querySelectorAll(".is-lit").forEach((el) => el.classList.remove("is-lit"));
+		if (!zone) return;
+		root.querySelectorAll(`[data-zone="${zone}"]`).forEach((el) => el.classList.add("is-lit"));
+	};
+
+	const showHint = (link: Element) => {
+		const hint = gardenRoot()?.querySelector(".zone-hint");
+		if (!hint) return;
+		window.clearTimeout(hideTimer);
+		hint.textContent = link.getAttribute("data-tip") ?? "";
+		hint.classList.remove(...tones);
+		const tone = tones.find((name) => link.classList.contains(name));
+		if (tone) hint.classList.add(tone);
+		if (!hint.classList.contains("is-visible")) {
+			void (hint as HTMLElement).offsetWidth;
+			hint.classList.add("is-visible");
+		}
+	};
+
+	const hideHint = () => {
+		const hint = gardenRoot()?.querySelector(".zone-hint");
+		if (!hint) return;
+		hideTimer = window.setTimeout(() => hint.classList.remove("is-visible"), 80);
+	};
+
+	const sproutSeed = (link: HTMLElement) => {
+		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+		const wrap = gardenRoot()?.querySelector(".motto-wrap");
+		if (!wrap) return;
+		const seed = document.createElement("span");
+		seed.className = "zone-seed";
+		seed.setAttribute("aria-hidden", "true");
+		const rect = link.getBoundingClientRect();
+		const wrapRect = wrap.getBoundingClientRect();
+		seed.style.left = `${rect.left - wrapRect.left + rect.width / 2}px`;
+		seed.style.top = `${rect.bottom - wrapRect.top - 2}px`;
+		seed.style.background = getComputedStyle(link).color;
+		wrap.appendChild(seed);
+		seed.addEventListener("animationend", () => seed.remove(), { once: true });
+	};
+
+	const zoneFromEvent = (target: EventTarget | null) => {
+		if (!(target instanceof Element)) return null;
+		const el = target.closest<HTMLElement>("[data-zone]");
+		const root = gardenRoot();
+		if (!el || !root || !root.contains(el)) return null;
+		return el;
+	};
+
+	document.addEventListener(
+		"pointerover",
+		(event) => {
+			if (event instanceof PointerEvent && event.pointerType === "touch") return;
+			const el = zoneFromEvent(event.target);
+			if (!el?.dataset.zone) return;
+			light(el.dataset.zone);
+			if (el.classList.contains("zone-link")) showHint(el);
+		},
+		true,
+	);
+
+	document.addEventListener(
+		"pointerout",
+		(event) => {
+			const el = zoneFromEvent(event.target);
+			if (!el) return;
+			const next = event instanceof PointerEvent ? event.relatedTarget : null;
+			if (next instanceof Node && el.contains(next)) return;
+			const root = gardenRoot();
+			if (root && next instanceof Node && root.contains(next)) {
+				const nextZone = (next as Element).closest?.("[data-zone]") as HTMLElement | null;
+				if (nextZone?.dataset.zone) {
+					light(nextZone.dataset.zone);
+					if (nextZone.classList.contains("zone-link")) showHint(nextZone);
+					else hideHint();
+					return;
+				}
+			}
+			light(null);
+			hideHint();
+		},
+		true,
+	);
+
+	document.addEventListener(
+		"focusin",
+		(event) => {
+			const el = zoneFromEvent(event.target);
+			if (!el?.dataset.zone) return;
+			light(el.dataset.zone);
+			if (el.classList.contains("zone-link")) showHint(el);
+		},
+		true,
+	);
+
+	document.addEventListener(
+		"focusout",
+		() => {
+			window.requestAnimationFrame(() => {
+				if (!gardenRoot()?.contains(document.activeElement)) {
+					light(null);
+					hideHint();
+				}
+			});
+		},
+		true,
+	);
+
+	document.addEventListener(
+		"pointerdown",
+		(event) => {
+			const el = zoneFromEvent(event.target);
+			if (el?.classList.contains("zone-link")) sproutSeed(el);
+		},
+		true,
+	);
+
+	document.addEventListener("astro:page-load", () => {
+		light(null);
+		hideHint();
+	});
 </script>
 
 <style define:vars={{ rootAccent: root.accent, sproutAccent: sprout.accent, growAccent: grow.accent }}>
-	.bio {
-		position: relative;
-		z-index: 1;
-		width: min(var(--page-width), calc(100% - 2 * var(--page-gutter)));
+	.garden {
+		--garden-width: 1000px;
+		width: min(var(--garden-width), calc(100% - 2 * var(--page-gutter)));
+		padding-top: 0.35rem;
+		padding-bottom: 4rem;
 		font-family: "LXGW WenKai Screen", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
 	}
-	.lead {
+	.garden-grid {
+		display: grid;
+		/* More left weight so the 3-line verse keeps one sentence per line */
+		grid-template-columns: minmax(0, 6.2fr) minmax(0, 3.8fr);
+		align-items: center;
+		gap: clamp(0.9rem, 1.8vw, 1.35rem);
+		min-height: min(62vh, 560px);
+	}
+	.manifesto {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		min-width: 0;
+	}
+	.manifesto-identity {
+		display: flex;
+		align-items: center;
+		gap: 1.05rem;
+		margin-bottom: 1.55rem;
+		color: inherit;
+		text-decoration: none;
+		transition: transform 0.2s ease, filter 0.2s ease;
+	}
+	.manifesto-identity:hover,
+	.manifesto-identity:focus-visible {
+		transform: translateY(-1px);
+		filter: brightness(1.02);
+	}
+	.manifesto-identity:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: 4px;
+		border-radius: 2px;
+	}
+	.manifesto-identity img {
+		width: 96px;
+		height: 96px;
+		border-radius: 50%;
+		object-fit: cover;
+		object-position: center 18%;
+	}
+	.manifesto-identity strong,
+	.manifesto-identity small {
+		display: block;
+	}
+	.manifesto-identity strong {
+		font-size: 32px;
+		font-weight: 650;
+		line-height: 1.3;
+	}
+	.manifesto-identity small {
+		margin-top: 0.2rem;
+		color: #555555;
+		font-size: 1.1rem;
+		line-height: 1.4;
+	}
+	.manifesto-copy .lead {
 		margin: 0;
 		color: #333333;
 		font-size: 1.1rem;
 		line-height: 1.45;
 	}
-	.bio p {
+	.manifesto-copy p {
 		margin: 0;
 		color: #555555;
 		font-size: 1.1rem;
 		line-height: 1.45;
 	}
-	.bio-group + .bio-group {
+	.manifesto-copy .lead + p {
 		margin-top: 1.55rem;
+	}
+	.manifesto-verse {
+		display: flex;
+		flex-direction: column;
+	}
+	.manifesto-verse span {
+		display: block;
+		white-space: nowrap;
+	}
+	.garden-axis {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 0;
+		width: 100%;
 	}
 	.motto-wrap {
 		position: relative;
 		margin-top: 28px;
+		overflow: visible;
 	}
-	.bio p.motto {
+	.motto {
 		margin: 0;
 		color: #333333;
 		font-size: 27px;
 		font-weight: 700;
 		letter-spacing: 2px;
 		line-height: 1.7;
+		white-space: nowrap;
 	}
 	.zone-link {
 		display: inline-block;
@@ -159,7 +466,8 @@ const [root, sprout, grow] = ZONES;
 			filter 0.2s ease;
 	}
 	.zone-link:hover,
-	.zone-link:focus-visible {
+	.zone-link:focus-visible,
+	.zone-link.is-lit {
 		background: transparent;
 		text-decoration-style: solid;
 		transform: translateY(-1px);
@@ -201,64 +509,85 @@ const [root, sprout, grow] = ZONES;
 		}
 	}
 	.zone-root:hover,
-	.zone-root:focus-visible {
+	.zone-root:focus-visible,
+	.zone-root.is-lit {
 		color: var(--rootAccent);
-		background: transparent;
 		text-decoration-color: var(--rootAccent);
 	}
 	.zone-sprout:hover,
-	.zone-sprout:focus-visible {
+	.zone-sprout:focus-visible,
+	.zone-sprout.is-lit {
 		color: var(--sproutAccent);
-		background: transparent;
 		text-decoration-color: var(--sproutAccent);
 	}
 	.zone-grow:hover,
-	.zone-grow:focus-visible {
+	.zone-grow:focus-visible,
+	.zone-grow.is-lit {
 		color: var(--growAccent);
-		background: transparent;
 		text-decoration-color: var(--growAccent);
 	}
-	@media (prefers-reduced-motion: reduce) {
-		.zone-link {
-			transition: none;
-		}
-		.zone-link:hover,
-		.zone-link:focus-visible,
-		.zone-link:active {
-			transform: none;
-			filter: none;
-		}
-	}
-	.bio p.zone-hint {
+	.zone-hint {
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: calc(100% + 8px);
 		margin: 0;
-		max-height: 0;
-		overflow: hidden;
 		color: #555555;
 		font-size: 1em;
 		font-weight: 400;
 		letter-spacing: 0.5px;
 		line-height: 1.6;
 		opacity: 0;
-		transform: translateY(-6px);
+		pointer-events: none;
+		transform: translateY(-4px);
 		transition:
-			max-height 0.32s ease,
-			margin-top 0.32s ease,
-			opacity 0.32s ease,
-			transform 0.32s ease;
+			opacity 0.28s ease,
+			transform 0.28s ease;
 	}
-	.bio p.zone-hint.is-visible {
-		margin-top: 10px;
-		max-height: 2.4em;
+	.zone-hint.is-visible {
 		opacity: 1;
 		transform: translateY(0);
 	}
-	.bio p.zone-hint.zone-root {
+	.zone-hint.zone-root {
 		color: var(--rootAccent);
 	}
-	.bio p.zone-hint.zone-sprout {
+	.zone-hint.zone-sprout {
 		color: var(--sproutAccent);
 	}
-	.bio p.zone-hint.zone-grow {
+	.zone-hint.zone-grow {
 		color: var(--growAccent);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.zone-link,
+		.manifesto-identity {
+			transition: none;
+		}
+		.zone-link:hover,
+		.zone-link:focus-visible,
+		.zone-link:active,
+		.zone-link.is-lit,
+		.manifesto-identity:hover {
+			transform: none;
+			filter: none;
+		}
+	}
+	@media (max-width: 860px) {
+		.garden-grid {
+			grid-template-columns: 1fr;
+			align-items: start;
+			gap: 2.4rem;
+			min-height: 0;
+		}
+		.garden-axis {
+			justify-content: flex-start;
+		}
+		.manifesto-verse span {
+			white-space: normal;
+		}
+		.motto {
+			font-size: 1.35rem;
+			letter-spacing: 1px;
+			white-space: normal;
+		}
 	}
 </style>

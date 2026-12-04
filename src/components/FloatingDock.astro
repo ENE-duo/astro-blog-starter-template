@@ -1,0 +1,352 @@
+---
+import type { ZoneSlug } from "../consts";
+
+interface Props {
+	activeZone: ZoneSlug;
+	/** Sprout board sections — when set, mid shows ‹ label (n/N) › */
+	sections?: ReadonlyArray<{ id: string; label: string }>;
+}
+
+const { activeZone, sections = [] } = Astro.props;
+const hasSections = sections.length > 0;
+---
+
+<nav
+	class="floating-dock"
+	aria-label="分区指挥舱"
+	data-floating-dock
+	data-zone={activeZone}
+>
+	<a class="dock-home" href="/" data-astro-prefetch>
+		<span aria-hidden="true">⌂</span>
+		<span>Home</span>
+	</a>
+
+	<div class:list={["dock-mid", hasSections && "has-sections"]}>
+		{
+			hasSections ? (
+				<>
+					<button type="button" class="dock-step" data-dir="prev" aria-label="上一个板块">
+						<span class="dock-step__glyph" aria-hidden="true">‹</span>
+					</button>
+					<span class="dock-label is-static">
+						<span data-dock-label>Chatting</span>
+						<span class="dock-page" data-dock-page>(1/{sections.length})</span>
+					</span>
+					<button type="button" class="dock-step" data-dir="next" aria-label="下一个板块">
+						<span class="dock-step__glyph" aria-hidden="true">›</span>
+					</button>
+				</>
+			) : (
+				<span class="dock-label is-static is-zone-only">{activeZone}</span>
+			)
+		}
+	</div>
+
+	<button
+		type="button"
+		class="dock-lock"
+		data-axis-lock
+		aria-pressed="false"
+		aria-label="收起左侧生长轴"
+	>
+		<span class="dock-lock__icon" aria-hidden="true">◧</span>
+	</button>
+</nav>
+
+<script>
+	const SECTION_ORDER = ["chat", "work", "travel"] as const;
+	const SECTION_TITLES: Record<(typeof SECTION_ORDER)[number], string> = {
+		chat: "Chatting",
+		work: "Work",
+		travel: "Experience",
+	};
+
+	let dockAbort: AbortController | null = null;
+
+	const bindDock = () => {
+		dockAbort?.abort();
+		const dock = document.querySelector<HTMLElement>("[data-floating-dock]");
+		if (!dock) return;
+
+		dockAbort = new AbortController();
+		const { signal } = dockAbort;
+
+		const label = dock.querySelector("[data-dock-label]");
+		const page = dock.querySelector("[data-dock-page]");
+		const lockBtn = dock.querySelector<HTMLButtonElement>("[data-axis-lock]");
+		const steps = dock.querySelectorAll<HTMLButtonElement>("[data-dir]");
+
+		const board = () => document.querySelector<HTMLElement>(".sprout-board");
+		const shell = () => document.querySelector<HTMLElement>(".zone-shell");
+
+		const syncLockUi = () => {
+			const locked = shell()?.classList.contains("axis-locked") ?? false;
+			if (!lockBtn) return;
+			lockBtn.setAttribute("aria-pressed", String(locked));
+			lockBtn.setAttribute("aria-label", locked ? "展开左侧生长轴" : "收起左侧生长轴");
+			lockBtn.classList.toggle("is-locked", locked);
+		};
+
+		const syncFromBoard = () => {
+			const b = board();
+			if (!b || !label || !page) return;
+			const section = (b.getAttribute("data-section") || "chat") as (typeof SECTION_ORDER)[number];
+			const index = Math.max(0, SECTION_ORDER.indexOf(section));
+			label.textContent = SECTION_TITLES[section] ?? section;
+			page.textContent = `(${index + 1}/${SECTION_ORDER.length})`;
+			steps.forEach((btn) => {
+				const dir = btn.getAttribute("data-dir");
+				if (dir === "prev") btn.disabled = index === 0;
+				if (dir === "next") btn.disabled = index === SECTION_ORDER.length - 1;
+			});
+		};
+
+		const goSection = (section: string, dir?: "prev" | "next") => {
+			document.dispatchEvent(new CustomEvent("garden:section", { detail: { section, dir } }));
+			window.requestAnimationFrame(syncFromBoard);
+		};
+
+		steps.forEach((btn) => {
+			btn.addEventListener(
+				"click",
+				() => {
+					const b = board();
+					if (!b) return;
+					const dir = btn.getAttribute("data-dir") as "prev" | "next" | null;
+					const current = Math.max(
+						0,
+						SECTION_ORDER.indexOf(
+							(b.getAttribute("data-section") || "chat") as (typeof SECTION_ORDER)[number],
+						),
+					);
+					const next =
+						dir === "next"
+							? Math.min(current + 1, SECTION_ORDER.length - 1)
+							: Math.max(current - 1, 0);
+					if (next === current || !dir) return;
+					goSection(SECTION_ORDER[next], dir);
+				},
+				{ signal },
+			);
+		});
+
+		lockBtn?.addEventListener(
+			"click",
+			(event) => {
+				event.preventDefault();
+				event.stopPropagation();
+				const root = shell();
+				if (!root) return;
+				root.classList.toggle("axis-locked");
+				syncLockUi();
+			},
+			{ signal },
+		);
+
+		document.addEventListener("garden:section-synced", syncFromBoard, { signal });
+		syncFromBoard();
+		syncLockUi();
+	};
+
+	bindDock();
+	document.addEventListener("astro:page-load", bindDock);
+</script>
+
+<style>
+	.floating-dock {
+		position: fixed;
+		left: 50%;
+		bottom: 1.35rem;
+		z-index: 40;
+		display: flex;
+		align-items: center;
+		gap: 0.55rem;
+		min-height: 3.15rem;
+		padding: 0.4rem 0.55rem 0.4rem 0.85rem;
+		border: 1px solid rgba(0, 0, 0, 0.06);
+		border-radius: 999px;
+		background: color-mix(in srgb, #fff 78%, transparent);
+		box-shadow: 0 8px 28px rgba(30, 30, 30, 0.08);
+		backdrop-filter: blur(14px);
+		-webkit-backdrop-filter: blur(14px);
+		transform: translateX(-50%);
+		font-size: 0.95rem;
+		line-height: 1;
+	}
+	.dock-home {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		padding: 0.35rem 0.25rem;
+		color: #555;
+		font-weight: 600;
+		text-decoration: none;
+		transition: color 0.2s ease, transform 0.2s ease;
+	}
+	.dock-home:hover,
+	.dock-home:focus-visible {
+		color: #222;
+		transform: translateY(-1px);
+	}
+	.dock-mid {
+		--dock-label-w: 8.6rem;
+		--dock-step: 2.05rem;
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		align-self: stretch;
+		min-width: 4.75rem;
+		padding: 0 0.85rem;
+		border-left: 1px solid #e8e8e8;
+		border-right: 1px solid #e8e8e8;
+		box-sizing: border-box;
+	}
+	/* Sprout only: fixed mid width for ‹ Experience (n/3) › */
+	.dock-mid.has-sections {
+		display: grid;
+		grid-template-columns: var(--dock-step) var(--dock-label-w) var(--dock-step);
+		justify-items: center;
+		column-gap: 0;
+		width: calc(var(--dock-step) * 2 + var(--dock-label-w) + 0.2rem);
+		min-width: 0;
+		padding: 0 0.2rem;
+	}
+	.dock-step,
+	.dock-label,
+	.dock-lock {
+		appearance: none;
+		border: 0;
+		background: transparent;
+		color: #555;
+		cursor: pointer;
+		font: inherit;
+		line-height: 1;
+		transition:
+			color 0.2s ease,
+			background-color 0.2s ease,
+			transform 0.2s ease,
+			opacity 0.2s ease;
+	}
+	.dock-step {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: var(--dock-step);
+		height: var(--dock-step);
+		border-radius: 999px;
+		color: #5c5c5c;
+		font-size: 1.85rem;
+		font-weight: 600;
+	}
+	.dock-step__glyph {
+		display: block;
+		line-height: 1;
+		/* Glyphs sit optically low vs Home/lock — lift to shared midline */
+		transform: translateY(-0.12em);
+	}
+	.dock-step:disabled {
+		opacity: 0.28;
+		cursor: default;
+	}
+	.dock-step:not(:disabled):hover,
+	.dock-step:not(:disabled):focus-visible {
+		color: #1f1f1f;
+		background: rgba(0, 0, 0, 0.055);
+	}
+	.dock-step:not(:disabled):active .dock-step__glyph {
+		transform: translateY(-0.12em) scale(0.96);
+	}
+	.dock-label {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.3rem;
+		width: 100%;
+		height: var(--dock-step);
+		padding: 0;
+		border-radius: 999px;
+		font-weight: 650;
+		color: #3f3f3f;
+		white-space: nowrap;
+	}
+	.dock-label.is-static {
+		cursor: default;
+		text-transform: capitalize;
+		pointer-events: none;
+	}
+	.dock-label.is-zone-only {
+		width: auto;
+		min-width: 3.5rem;
+		padding: 0 0.15rem;
+		text-align: center;
+	}
+	.dock-label [data-dock-label] {
+		display: inline-block;
+		line-height: 1;
+	}
+	.dock-page {
+		display: inline-block;
+		color: #9a9a9a;
+		font-weight: 500;
+		font-size: 0.82em;
+		line-height: 1;
+	}
+	.dock-lock {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.35rem;
+		height: 2.35rem;
+		margin-right: 0.1rem;
+		border-radius: 999px;
+		color: #6a6a6a;
+		font-size: 1.15rem;
+	}
+	.dock-lock:hover,
+	.dock-lock:focus-visible {
+		color: #222;
+		background: rgba(0, 0, 0, 0.055);
+		transform: translateY(-1px);
+	}
+	.dock-lock.is-locked,
+	.dock-lock[aria-pressed="true"] {
+		color: #1f1f1f;
+		background: rgba(0, 0, 0, 0.08);
+	}
+	.dock-lock__icon {
+		display: block;
+		line-height: 1;
+		transition: transform 0.35s cubic-bezier(0.33, 1, 0.68, 1);
+	}
+	.dock-lock.is-locked .dock-lock__icon {
+		transform: rotate(180deg);
+	}
+	.dock-home:focus-visible,
+	.dock-step:focus-visible,
+	.dock-lock:focus-visible {
+		outline: 2px solid #888;
+		outline-offset: 3px;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.dock-home,
+		.dock-step,
+		.dock-label,
+		.dock-lock,
+		.dock-lock__icon,
+		.dock-step__glyph {
+			transition: none;
+		}
+		.dock-home:hover,
+		.dock-lock:hover {
+			transform: none;
+		}
+		.dock-step:not(:disabled):active .dock-step__glyph {
+			transform: translateY(-0.12em);
+		}
+		.dock-lock.is-locked .dock-lock__icon {
+			transform: none;
+		}
+	}
+</style>
