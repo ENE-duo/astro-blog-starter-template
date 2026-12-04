@@ -90,12 +90,15 @@ const [root, sprout, grow] = ZONES;
 
 	/* —— Seed → Root：轴上向上，顶边蓄力（静默提示至滚轮） —— */
 	const HOME_CHARGE_MAX = 900;
-	const HOME_CHARGE_DECAY = 28;
+	/* Per ~16ms frame (was 28 @ 32ms) — same wall-clock drain */
+	const HOME_CHARGE_DECAY = 14;
 	let homeAbort: AbortController | null = null;
 	let homeCharge = 0;
 	let homeDecay = 0;
 	let homeHintSleep = 0;
 	let homeNavigating = false;
+	let homeSapRaf = 0;
+	let homeTracksReady = false;
 
 	const homeShell = () => document.querySelector<HTMLElement>("[data-home-shell]");
 	const homeAxis = () =>
@@ -139,13 +142,10 @@ const [root, sprout, grow] = ZONES;
 		const shell = homeShell();
 		if (!nav) return;
 		const ratio = easeOutCubic(clamp01(amount / HOME_CHARGE_MAX));
-		const sap = nav.querySelector<HTMLElement>(".axis-sap");
 		const charging = ratio > 0.03;
 		nav.style.setProperty("--sap-up", ratio.toFixed(4));
-		sap?.style.setProperty("--sap-up", ratio.toFixed(4));
-		/* Seed → Root: sap / edge color = Seed (origin node) */
 		const seedTone = getComputedStyle(nav).getPropertyValue("--seedAccent").trim() || "#8a8a8a";
-		sap?.style.setProperty("--sap-accent", seedTone);
+		nav.style.setProperty("--sap-accent", seedTone);
 		if (shell) shell.style.setProperty("--zoneAccent", seedTone);
 		nav.classList.toggle("is-charging-up", charging);
 		nav.classList.toggle("has-sap-flow", ratio > 0.04);
@@ -159,7 +159,10 @@ const [root, sprout, grow] = ZONES;
 			seed?.classList.remove("is-charge-pulse");
 			rootNode?.classList.remove("is-lit", "is-charge-pulse");
 		}
-		layoutHomeSap();
+		if (!homeTracksReady) {
+			layoutHomeSap();
+			homeTracksReady = true;
+		}
 	};
 
 	const setHomeChargeUi = (amount: number) => {
@@ -169,7 +172,11 @@ const [root, sprout, grow] = ZONES;
 			bar.style.setProperty("--charge", ratio.toFixed(4));
 			bar.classList.toggle("is-active", ratio > 0.02);
 		}
-		syncHomeSap(amount);
+		if (homeSapRaf) return;
+		homeSapRaf = window.requestAnimationFrame(() => {
+			homeSapRaf = 0;
+			syncHomeSap(homeCharge);
+		});
 	};
 
 	const resetHomeCharge = () => {
@@ -178,22 +185,25 @@ const [root, sprout, grow] = ZONES;
 	};
 
 	const startHomeDecay = () => {
-		window.clearInterval(homeDecay);
-		homeDecay = window.setInterval(() => {
+		if (homeDecay) window.cancelAnimationFrame(homeDecay);
+		const step = () => {
 			if (homeCharge <= 0) {
-				window.clearInterval(homeDecay);
+				homeDecay = 0;
 				return;
 			}
 			homeCharge = Math.max(0, homeCharge - HOME_CHARGE_DECAY);
 			setHomeChargeUi(homeCharge);
-			if (homeCharge <= 0) window.clearInterval(homeDecay);
-		}, 32);
+			if (homeCharge > 0) homeDecay = window.requestAnimationFrame(step);
+			else homeDecay = 0;
+		};
+		homeDecay = window.requestAnimationFrame(step);
 	};
 
 	const goRoot = (url: string) => {
 		if (homeNavigating || !url) return;
 		homeNavigating = true;
-		window.clearInterval(homeDecay);
+		if (homeDecay) window.cancelAnimationFrame(homeDecay);
+		homeDecay = 0;
 		setGardenVt("rail");
 		playLifeTransitionSound(targetFromUrl(url));
 		resetHomeCharge();
@@ -231,8 +241,16 @@ const [root, sprout, grow] = ZONES;
 		homeAbort = new AbortController();
 		const { signal } = homeAbort;
 
-		window.addEventListener("resize", () => layoutHomeSap(), { signal });
+		window.addEventListener(
+			"resize",
+			() => {
+				layoutHomeSap();
+				homeTracksReady = true;
+			},
+			{ signal },
+		);
 		layoutHomeSap();
+		homeTracksReady = true;
 
 		if (!chargeAllowed()) return;
 

@@ -1,5 +1,5 @@
 /**
- * VT direction + scroll lock.
+ * VT direction + scroll lock + active-frame freeze.
  * — rail: Seed↔zone (axis morph + manifesto fade)
  * — up/down: zone↔zone (compositor cover slide)
  * Unlock ONLY after viewTransition.finished — never on after-swap.
@@ -8,6 +8,7 @@
 export type GardenVtDir = "up" | "down" | "rail";
 
 const STACK = ["grow", "sprout", "root"] as const;
+const ACTIVE = "is-garden-vt-active";
 
 export const zoneFromPath = (pathname: string): string => {
 	if (!pathname || pathname === "/") return "home";
@@ -32,6 +33,15 @@ export const setGardenVt = (dir: GardenVtDir | null) => {
 };
 
 export const clearGardenVt = () => setGardenVt(null);
+
+/** Freeze live filters/loops before VT capture — huge paint win. */
+export const markGardenVtActive = () => {
+	document.documentElement.classList.add(ACTIVE);
+};
+
+export const clearGardenVtActive = () => {
+	document.documentElement.classList.remove(ACTIVE);
+};
 
 export const lockGardenScroll = () => {
 	if (typeof document === "undefined") return;

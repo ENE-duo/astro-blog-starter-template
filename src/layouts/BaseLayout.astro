@@ -17,11 +17,10 @@ const { title, description, image } = Astro.props;
 		<ClientRouter />
 		<style is:global>
 			/*
-			  Two modes, both compositor-first (opacity + transform only):
-			  — rail: Seed↔zone — manifesto fade + growth-axis position morph
-			  — up/down: zone↔zone — old frozen, new cover-slides
-			  Never share manifesto name with zone-canvas (stretch bug).
-			  data-garden-vt must be stamped on newDocument or Astro wipe → fade.
+			  Design unchanged — silk via compositor hygiene:
+			  — opacity + transform only on VT layers
+			  — freeze live blur/filter/loops while VT runs
+			  — stamp data-garden-vt on newDocument (Astro swap wipe)
 			*/
 			:root {
 				--garden-vt: 360ms;
@@ -38,6 +37,31 @@ const { title, description, image } = Astro.props;
 				overflow: hidden;
 			}
 
+			/* Kill paint storms under the VT overlay */
+			html.is-garden-vt-active .floating-dock,
+			html:active-view-transition .floating-dock {
+				backdrop-filter: none !important;
+				-webkit-backdrop-filter: none !important;
+				background: rgb(255 255 255 / 0.94) !important;
+			}
+			html.is-garden-vt-active .axis-sap__core::after,
+			html.is-garden-vt-active .axis-sap__bloom,
+			html.is-garden-vt-active .is-charge-pulse .growth-node__dot,
+			html.is-garden-vt-active .is-charge-pulse .growth-seed__dot,
+			html.is-garden-vt-active .is-charge-pulse .growth-node__label,
+			html.is-garden-vt-active .is-charge-pulse .growth-seed__label,
+			html:active-view-transition .axis-sap__core::after,
+			html:active-view-transition .axis-sap__bloom,
+			html:active-view-transition .is-charge-pulse .growth-node__dot,
+			html:active-view-transition .is-charge-pulse .growth-seed__dot {
+				animation: none !important;
+				filter: none !important;
+				transition: none !important;
+			}
+
+			::view-transition {
+				pointer-events: none;
+			}
 			::view-transition-group(root) {
 				animation: none;
 				overflow: clip;
@@ -53,17 +77,17 @@ const { title, description, image } = Astro.props;
 				width: 100%;
 				object-fit: cover;
 				object-position: center top;
+				backface-visibility: hidden;
+				transform: translateZ(0);
 			}
 
-			/* Fallback / unknown */
 			::view-transition-old(root) {
-				animation: garden-vt-fade-out 220ms var(--garden-ease) both;
+				animation: garden-vt-fade-out 220ms linear both;
 			}
 			::view-transition-new(root) {
-				animation: garden-vt-fade-in 220ms var(--garden-ease) both;
+				animation: garden-vt-fade-in 220ms linear both;
 			}
 
-			/* —— Zone↔zone cover slide —— */
 			html[data-garden-vt="down"]::view-transition-old(root) {
 				animation: garden-vt-hold var(--garden-vt) linear both;
 				z-index: 1;
@@ -81,20 +105,15 @@ const { title, description, image } = Astro.props;
 				z-index: 2;
 			}
 
-			/* —— Seed↔zone: soft root crossfade under axis morph —— */
 			html[data-garden-vt="rail"]::view-transition-old(root) {
-				animation: garden-vt-fade-out 200ms var(--garden-ease) both;
+				animation: garden-vt-fade-out 200ms linear both;
 				z-index: 1;
 			}
 			html[data-garden-vt="rail"]::view-transition-new(root) {
-				animation: garden-vt-fade-in 260ms var(--garden-ease) 60ms both;
+				animation: garden-vt-fade-in 260ms linear 60ms both;
 				z-index: 1;
 			}
 
-			/*
-			  Manifesto: home-only named layer. Fade in place — never morph size
-			  (do not share this name with zone-canvas).
-			*/
 			::view-transition-group(garden-manifesto) {
 				animation: none;
 				z-index: 5;
@@ -106,18 +125,16 @@ const { title, description, image } = Astro.props;
 				object-fit: none;
 				object-position: top left;
 				overflow: clip;
+				backface-visibility: hidden;
+				transform: translateZ(0);
 			}
 			::view-transition-old(garden-manifesto) {
-				animation: garden-vt-fade-out 220ms var(--garden-ease) both;
+				animation: garden-vt-fade-out 220ms linear both;
 			}
 			::view-transition-new(garden-manifesto) {
-				animation: garden-vt-fade-in 280ms var(--garden-ease) 100ms both;
+				animation: garden-vt-fade-in 280ms linear 100ms both;
 			}
 
-			/*
-			  Growth axis: UA group morph = physical slide (home right → zone left).
-			  Snapshots only crossfade; no filter/shadow.
-			*/
 			::view-transition-group(growth-axis) {
 				animation-duration: var(--garden-rail);
 				animation-timing-function: var(--garden-ease);
@@ -129,12 +146,14 @@ const { title, description, image } = Astro.props;
 				mix-blend-mode: normal;
 				height: 100%;
 				overflow: clip;
+				backface-visibility: hidden;
+				transform: translateZ(0);
 			}
 			::view-transition-old(growth-axis) {
 				animation: garden-vt-fade-out 160ms linear both;
 			}
 			::view-transition-new(growth-axis) {
-				animation: garden-vt-fade-in 200ms var(--garden-ease) 40ms both;
+				animation: garden-vt-fade-in 200ms linear 40ms both;
 			}
 
 			@keyframes garden-vt-fade-in {
@@ -197,8 +216,10 @@ const { title, description, image } = Astro.props;
 			import "../lib/charge-sfx";
 			import {
 				clearGardenVt,
+				clearGardenVtActive,
 				gardenNavDir,
 				lockGardenScroll,
+				markGardenVtActive,
 				setGardenVt,
 				unlockGardenScroll,
 				zoneFromPath,
@@ -224,12 +245,14 @@ const { title, description, image } = Astro.props;
 				const done = () => {
 					unlockGardenScroll();
 					clearGardenVt();
+					clearGardenVtActive();
 				};
 				if (vt?.finished) vt.finished.finally(done);
 				else done();
 			};
 
 			document.addEventListener("astro:before-preparation", () => {
+				markGardenVtActive();
 				if (document.querySelector("[data-zone-shell]")) lockGardenScroll();
 			});
 
@@ -245,6 +268,7 @@ const { title, description, image } = Astro.props;
 					e.info?.gardenVt ??
 					gardenNavDir(zoneFromPath(pathOf(e.from)), zoneFromPath(pathOf(e.to)));
 				stampVt(dir, e.newDocument);
+				markGardenVtActive();
 				lockGardenScroll();
 				releaseAfterVt(e.viewTransition);
 			}) as EventListener);
@@ -263,12 +287,16 @@ const { title, description, image } = Astro.props;
 						return;
 					}
 					if (url.origin !== location.origin) return;
+					markGardenVtActive();
 					setGardenVt(gardenNavDir(zoneFromPath(location.pathname), zoneFromPath(url.pathname)));
 				},
 				true,
 			);
 
-			document.addEventListener("astro:page-load", unlockGardenScroll);
+			document.addEventListener("astro:page-load", () => {
+				unlockGardenScroll();
+				clearGardenVtActive();
+			});
 		</script>
 	</head>
 	<body>

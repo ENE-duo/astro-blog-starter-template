@@ -76,7 +76,8 @@ const downHint =
 	import { lockGardenScroll, setGardenVt, type GardenVtDir } from "../lib/garden-vt";
 
 	const CHARGE_MAX = 900;
-	const CHARGE_DECAY = 28;
+	/* Per ~16ms frame (was 28 @ 32ms interval) — same wall-clock drain */
+	const CHARGE_DECAY = 14;
 
 	let chromeAbort: AbortController | null = null;
 	let chargeUp = 0;
@@ -197,7 +198,7 @@ const downHint =
 		}
 	};
 
-	/** Sync reading + overscroll charge into adjacent-segment sap */
+	/** Sync reading + overscroll charge into adjacent-segment sap (no layout thrash). */
 	const syncSap = () => {
 		const nav = axisEl();
 		const root = shell();
@@ -210,16 +211,12 @@ const downHint =
 		const activeZone = root.dataset.activeZone || "";
 		const upR = canUp ? easeOutCubic(clamp01(chargeUp / CHARGE_MAX)) : 0;
 		const downR = canDown ? easeOutCubic(clamp01(chargeDown / CHARGE_MAX)) : 0;
-		/* Down segment: read fills active→neighbor; charge fills remaining */
 		const sapDown = canDown ? clamp01(readProgress + (1 - readProgress) * downR) : 0;
 		const sapUp = upR;
 
-		const sap = nav.querySelector<HTMLElement>(".axis-sap");
-		const targets = [nav, root, sap].filter(Boolean) as HTMLElement[];
-		for (const el of targets) {
-			el.style.setProperty("--sap-down", sapDown.toFixed(4));
-			el.style.setProperty("--sap-up", sapUp.toFixed(4));
-		}
+		/* One write target — sap inherits via CSS vars on the axis */
+		nav.style.setProperty("--sap-down", sapDown.toFixed(4));
+		nav.style.setProperty("--sap-up", sapUp.toFixed(4));
 		root.style.setProperty("--charge-up", upR.toFixed(4));
 		root.style.setProperty("--charge-down", downR.toFixed(4));
 
@@ -229,14 +226,12 @@ const downHint =
 		nav.classList.toggle("is-charging-down", chargingDown);
 		nav.classList.toggle("has-sap-flow", sapDown > 0.04 || sapUp > 0.04);
 
-		/* Accent follows *current* (origin) node — Root=brown, Sprout=green, Grow=blue */
 		const originTone =
 			(accentForZone(nav, activeZone) || baseZoneAccent || "").trim() ||
 			getComputedStyle(root).getPropertyValue("--zoneAccent").trim();
 		if (originTone) {
 			nav.style.setProperty("--sap-accent", originTone);
 			nav.style.setProperty("--activeAccent", originTone);
-			sap?.style.setProperty("--sap-accent", originTone);
 			root.style.setProperty("--zoneAccent", originTone);
 		}
 
@@ -250,14 +245,22 @@ const downHint =
 				el.classList.remove("is-lit");
 			});
 		}
+		/* layoutSapTracks only on bind/resize — never per charge/scroll frame */
+	};
 
-		layoutSapTracks();
+	let sapRaf = 0;
+	const scheduleSap = () => {
+		if (sapRaf) return;
+		sapRaf = window.requestAnimationFrame(() => {
+			sapRaf = 0;
+			syncSap();
+		});
 	};
 
 	const updateReadProgress = () => {
 		const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
 		readProgress = clamp01(Math.max(0, window.scrollY) / max);
-		syncSap();
+		scheduleSap();
 	};
 
 	const setEdgeCharge = (dir: "up" | "down", ratio: number) => {
@@ -272,7 +275,7 @@ const downHint =
 		const downR = clamp01(chargeDown / CHARGE_MAX);
 		setEdgeCharge("up", upR);
 		setEdgeCharge("down", downR);
-		syncSap();
+		scheduleSap();
 	};
 
 	const resetCharge = () => {
@@ -282,8 +285,8 @@ const downHint =
 	};
 
 	const startDecay = () => {
-		window.clearInterval(decayTimer);
-		decayTimer = window.setInterval(() => {
+		if (decayTimer) window.cancelAnimationFrame(decayTimer);
+		const step = () => {
 			let alive = false;
 			if (chargeUp > 0) {
 				chargeUp = Math.max(0, chargeUp - CHARGE_DECAY);
@@ -294,8 +297,10 @@ const downHint =
 				alive = alive || chargeDown > 0;
 			}
 			publishCharge();
-			if (!alive) window.clearInterval(decayTimer);
-		}, 32);
+			if (alive) decayTimer = window.requestAnimationFrame(step);
+			else decayTimer = 0;
+		};
+		decayTimer = window.requestAnimationFrame(step);
 	};
 
 	const atTop = () => window.scrollY <= 1;
@@ -305,7 +310,8 @@ const downHint =
 	const go = (url: string, dir: GardenVtDir) => {
 		if (navigating || !url) return;
 		navigating = true;
-		window.clearInterval(decayTimer);
+		if (decayTimer) window.cancelAnimationFrame(decayTimer);
+		decayTimer = 0;
 		setGardenVt(dir);
 		playLifeTransitionSound(targetFromUrl(url));
 		resetCharge();
@@ -377,7 +383,14 @@ const downHint =
 			},
 			{ passive: true, signal },
 		);
-		window.addEventListener("resize", () => layoutSapTracks(), { signal });
+		window.addEventListener(
+			"resize",
+			() => {
+				layoutSapTracks();
+				scheduleSap();
+			},
+			{ signal },
+		);
 
 		if (chargeAllowed()) {
 			window.addEventListener(
@@ -426,6 +439,7 @@ const downHint =
 			);
 		}
 
+		layoutSapTracks();
 		updateReadProgress();
 	};
 
@@ -453,15 +467,14 @@ const downHint =
 		box-sizing: border-box;
 		overflow: visible;
 		opacity: 1;
-		transform: translateX(0);
+		transform: translate3d(0, 0, 0);
 		pointer-events: auto;
 		transition:
 			transform 0.48s cubic-bezier(0.33, 1, 0.68, 1),
 			opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-		will-change: transform, opacity;
 	}
 	.zone-shell.axis-locked .zone-rail {
-		transform: translateX(calc(-1 * var(--rail-w) - 0.75rem));
+		transform: translate3d(calc(-1 * var(--rail-w) - 0.75rem), 0, 0);
 		opacity: 0;
 		pointer-events: none;
 	}

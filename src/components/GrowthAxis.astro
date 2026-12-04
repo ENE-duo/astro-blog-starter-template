@@ -511,15 +511,23 @@ const accents = Object.fromEntries(ZONES.map((z) => [z.slug, z.accent])) as Reco
 		z-index: 2;
 	}
 	/* Charge: both origin + target nodes pulse */
+	/* Transform/opacity only — filter brightness forced paint every frame */
 	@keyframes charge-node-pulse {
 		0%,
 		100% {
 			transform: scale(1);
-			filter: brightness(1);
 		}
 		50% {
 			transform: scale(1.12);
-			filter: brightness(1.08);
+		}
+	}
+	@keyframes charge-label-glow {
+		0%,
+		100% {
+			opacity: 1;
+		}
+		50% {
+			opacity: 0.72;
 		}
 	}
 	.growth-node.is-charge-pulse .growth-node__dot,
@@ -529,15 +537,6 @@ const accents = Object.fromEntries(ZONES.map((z) => [z.slug, z.accent])) as Reco
 	.growth-node.is-charge-pulse .growth-node__label,
 	.growth-seed.is-charge-pulse .growth-seed__label {
 		animation: charge-label-glow 0.85s ease-in-out infinite;
-	}
-	@keyframes charge-label-glow {
-		0%,
-		100% {
-			filter: brightness(1);
-		}
-		50% {
-			filter: brightness(1.06);
-		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.growth-node.is-charge-pulse .growth-node__dot,
@@ -563,7 +562,8 @@ const accents = Object.fromEntries(ZONES.map((z) => [z.slug, z.accent])) as Reco
 		inset: 0;
 		border-radius: inherit;
 		pointer-events: none;
-		will-change: transform, filter;
+		will-change: transform;
+		backface-visibility: hidden;
 	}
 	/* Soft outer glow sheath */
 	.axis-sap__bloom {
@@ -680,19 +680,12 @@ const accents = Object.fromEntries(ZONES.map((z) => [z.slug, z.accent])) as Reco
 	.growth-axis.is-charging-down .axis-sap__ray--down .axis-sap__bloom {
 		transition: transform 0.1s cubic-bezier(0.34, 1.7, 0.64, 1);
 	}
-	.growth-axis.is-charging-down .axis-sap__ray--down .axis-sap__core {
-		filter: saturate(1.25) brightness(1.1);
-	}
+	/* Keep bloom blur static; boost presence via opacity only while charging */
 	.growth-axis.is-charging-down .axis-sap__ray--down .axis-sap__bloom {
-		opacity: 0.75;
-		filter: blur(3.5px) saturate(1.2) brightness(1.08);
-	}
-	.growth-axis.is-charging-up .axis-sap__ray--up .axis-sap__core {
-		filter: saturate(1.3) brightness(1.12);
+		opacity: 0.82;
 	}
 	.growth-axis.is-charging-up .axis-sap__ray--up .axis-sap__bloom {
-		opacity: 0.8;
-		filter: blur(3.5px) saturate(1.25) brightness(1.1);
+		opacity: 0.88;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.axis-sap__ray--down .axis-sap__core,
