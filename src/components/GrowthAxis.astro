@@ -18,24 +18,24 @@ const accents = Object.fromEntries(ZONES.map((z) => [z.slug, z.accent])) as Reco
 	data-growth-axis
 	data-mode={mode}
 	transition:name="growth-axis"
-	style={`--rootAccent: ${accents.root}; --sproutAccent: ${accents.sprout}; --growAccent: ${accents.grow};${activeZone ? ` --activeAccent: ${accents[activeZone]};` : ""}`}
+	style={`--seedAccent: #8a8a8a; --rootAccent: ${accents.root}; --sproutAccent: ${accents.sprout}; --growAccent: ${accents.grow}; --activeAccent: ${activeZone ? accents[activeZone] : "#8a8a8a"};`}
 >
 	<div class="growth-axis__trunk" aria-hidden="true"></div>
-	{
-		mode === "zone" && (
-			<div class="axis-sap" aria-hidden="true">
-				{/* Adjacent-segment sap only: active ↔ neighbor (no tip beads) */}
-				<div class="axis-sap__ray axis-sap__ray--up" data-sap-up>
-					<span class="axis-sap__core" />
-					<span class="axis-sap__bloom" />
-				</div>
+	<div class="axis-sap" aria-hidden="true">
+		{/* Zone: active↔neighbor. Home: Seed→Root on up-charge */}
+		<div class="axis-sap__ray axis-sap__ray--up" data-sap-up>
+			<span class="axis-sap__core" />
+			<span class="axis-sap__bloom" />
+		</div>
+		{
+			mode === "zone" && (
 				<div class="axis-sap__ray axis-sap__ray--down" data-sap-down>
 					<span class="axis-sap__core" />
 					<span class="axis-sap__bloom" />
 				</div>
-			</div>
-		)
-	}
+			)
+		}
+	</div>
 
 	{
 		axisOrder.map((zone) => {
@@ -375,18 +375,21 @@ const accents = Object.fromEntries(ZONES.map((z) => [z.slug, z.accent])) as Reco
 	.growth-seed {
 		position: relative;
 		z-index: 1;
-		color: #8a8a8a;
+		color: var(--seedAccent, #8a8a8a);
 		transition: color 0.22s ease;
 	}
 	.growth-seed__dot {
-		border: 1.5px solid #2f3030;
-		background: #2f3030;
-		transition: box-shadow 0.2s ease, border-color 0.2s ease;
+		border: 1.5px solid currentColor;
+		background: currentColor;
+		transition:
+			box-shadow 0.2s ease,
+			border-color 0.2s ease,
+			background-color 0.2s ease;
 	}
 	.growth-seed:hover,
 	.growth-seed:focus-visible,
 	.growth-seed.is-lit {
-		color: #555;
+		color: #6e6e6e;
 	}
 	.growth-seed:hover .growth-seed__label,
 	.growth-seed:focus-visible .growth-seed__label,
@@ -403,7 +406,7 @@ const accents = Object.fromEntries(ZONES.map((z) => [z.slug, z.accent])) as Reco
 	.growth-seed:hover .growth-seed__dot,
 	.growth-seed:focus-visible .growth-seed__dot,
 	.growth-seed.is-lit .growth-seed__dot {
-		box-shadow: 0 0 0 3px rgba(47, 48, 48, 0.1);
+		box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 18%, transparent);
 	}
 	.growth-seed:focus-visible {
 		outline: 2px solid currentColor;
@@ -445,8 +448,23 @@ const accents = Object.fromEntries(ZONES.map((z) => [z.slug, z.accent])) as Reco
 		}
 	}
 	@media (max-width: 820px) {
+		.growth-axis.is-home {
+			--dot-size: 0.68rem;
+			--hub-h: 1.1rem;
+			--hub-gap: 0.55rem;
+			gap: 1.25rem;
+		}
+		.growth-axis.is-home .growth-node__label,
+		.growth-axis.is-home .growth-seed__label {
+			font-size: 1.05rem;
+		}
 		.growth-leaf__link {
-			max-width: 16rem;
+			max-width: min(16rem, calc(100vw - 5.5rem));
+			--leaf-fs: 0.86rem;
+		}
+		.growth-leaves {
+			gap: 0.4rem;
+			margin-top: 0.35rem;
 		}
 	}
 
@@ -468,11 +486,12 @@ const accents = Object.fromEntries(ZONES.map((z) => [z.slug, z.accent])) as Reco
 		z-index: 0;
 	}
 	/*
-	  Adjacent sap (zone):
-	  - down: read + charge → active → next neighbor only (e.g. Sprout→Root)
-	  - up:   charge → active → prev neighbor only (e.g. Sprout→Grow)
+	  Sap progress:
+	  - zone down: read + charge → active → next neighbor
+	  - zone/home up: charge → upward neighbor (home: Seed → Root)
 	*/
 	.axis-sap {
+		/* Default; JS sets --sap-accent to the *target* node tone while charging */
 		--sap-accent: var(--activeAccent, var(--zoneAccent, #6fa84a));
 		--sap-down: 0;
 		--sap-up: 0;
@@ -480,6 +499,50 @@ const accents = Object.fromEntries(ZONES.map((z) => [z.slug, z.accent])) as Reco
 		inset: 0;
 		z-index: 1;
 		pointer-events: none;
+	}
+	.growth-axis.is-home .axis-sap {
+		z-index: 0;
+	}
+	.growth-axis.is-home .growth-node,
+	.growth-axis.is-home .growth-seed {
+		z-index: 2;
+	}
+	/* Charge: both origin + target nodes pulse */
+	@keyframes charge-node-pulse {
+		0%,
+		100% {
+			transform: scale(1);
+			filter: brightness(1);
+		}
+		50% {
+			transform: scale(1.12);
+			filter: brightness(1.08);
+		}
+	}
+	.growth-node.is-charge-pulse .growth-node__dot,
+	.growth-seed.is-charge-pulse .growth-seed__dot {
+		animation: charge-node-pulse 0.85s ease-in-out infinite;
+	}
+	.growth-node.is-charge-pulse .growth-node__label,
+	.growth-seed.is-charge-pulse .growth-seed__label {
+		animation: charge-label-glow 0.85s ease-in-out infinite;
+	}
+	@keyframes charge-label-glow {
+		0%,
+		100% {
+			filter: brightness(1);
+		}
+		50% {
+			filter: brightness(1.06);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.growth-node.is-charge-pulse .growth-node__dot,
+		.growth-seed.is-charge-pulse .growth-seed__dot,
+		.growth-node.is-charge-pulse .growth-node__label,
+		.growth-seed.is-charge-pulse .growth-seed__label {
+			animation: none;
+		}
 	}
 	.axis-sap__ray {
 		position: absolute;
@@ -659,6 +722,10 @@ const accents = Object.fromEntries(ZONES.map((z) => [z.slug, z.accent])) as Reco
 		}
 		.growth-axis.is-zone {
 			--hub-gap: 0;
+			--dot-size: 0.65rem;
+			--hub-h: 1.05rem;
+			--zone-stack-h: calc(4 * var(--hub-h) + 3 * 1.25rem);
+			height: calc(var(--zone-stack-h) * 1.85);
 		}
 	}
 </style>

@@ -150,6 +150,27 @@ hr {
 	main {
 		padding: 1em;
 	}
+	.overscroll-hint {
+		max-width: min(36rem, calc(100% - 1.25rem));
+		padding: 0 0.5rem;
+		font-size: 0.8rem;
+		line-height: 1.45;
+	}
+	.overscroll-hint--top {
+		top: max(0.55rem, env(safe-area-inset-top, 0px));
+	}
+	.overscroll-hint--bottom {
+		bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+	}
+	.charge-bar {
+		height: 4px;
+	}
+	.charge-bar--top {
+		top: env(safe-area-inset-top, 0px);
+	}
+	.charge-bar--bottom {
+		bottom: env(safe-area-inset-bottom, 0px);
+	}
 }
 
 .sr-only {

@@ -86,6 +86,7 @@ const downHint =
 	let decayTimer = 0;
 	let hintSleepTimer = 0;
 	let navigating = false;
+	let baseZoneAccent = "";
 
 	const shell = () => document.querySelector<HTMLElement>("[data-zone-shell]");
 	const axisEl = () => document.querySelector<HTMLElement>("[data-growth-axis][data-mode='zone']");
@@ -118,6 +119,41 @@ const downHint =
 		if (!zone) return null;
 		if (zone === "seed") return nav.querySelector<HTMLElement>(".growth-seed__dot");
 		return nav.querySelector<HTMLElement>(`.growth-node--${zone} .growth-node__dot`);
+	};
+
+	const hubForZone = (nav: HTMLElement, zone: string) => {
+		if (!zone) return null;
+		if (zone === "seed") return nav.querySelector<HTMLElement>(".growth-seed");
+		return nav.querySelector<HTMLElement>(`.growth-node--${zone}`);
+	};
+
+	/** Resolved color for destination node (for sap + edge bar) */
+	const accentForZone = (nav: HTMLElement, zone: string) => {
+		const cs = getComputedStyle(nav);
+		if (zone === "seed") return cs.getPropertyValue("--seedAccent").trim() || "#8a8a8a";
+		if (zone === "grow" || zone === "sprout" || zone === "root") {
+			return cs.getPropertyValue(`--${zone}Accent`).trim() || cs.getPropertyValue("--activeAccent").trim();
+		}
+		return cs.getPropertyValue("--activeAccent").trim();
+	};
+
+	const clearChargePulse = (nav: HTMLElement) => {
+		nav.querySelectorAll(".is-charge-pulse").forEach((el) => el.classList.remove("is-charge-pulse"));
+	};
+
+	const pulseChargePair = (nav: HTMLElement, originZone: string, targetZone: string) => {
+		clearChargePulse(nav);
+		const active = nav.querySelector<HTMLElement>(".growth-node.is-active");
+		const origin = originZone ? hubForZone(nav, originZone) : active;
+		const target = hubForZone(nav, targetZone);
+		origin?.classList.add("is-charge-pulse");
+		/* Also light target with existing fill styles */
+		if (target?.classList.contains("growth-seed")) {
+			target.classList.add("is-lit", "is-charge-pulse");
+		} else if (target) {
+			target.classList.add("is-lit", "is-charge-pulse");
+		}
+		active?.classList.add("is-charge-pulse");
 	};
 
 	/** Geometry: active → down neighbor; active → up neighbor (no Grow→Home escape) */
@@ -170,6 +206,9 @@ const downHint =
 
 		const canUp = Boolean(root.dataset.upUrl);
 		const canDown = Boolean(root.dataset.downUrl);
+		const upZone = root.dataset.upZone || "";
+		const downZone = root.dataset.downZone || "";
+		const activeZone = root.dataset.activeZone || "";
 		const upR = canUp ? easeOutCubic(clamp01(chargeUp / CHARGE_MAX)) : 0;
 		const downR = canDown ? easeOutCubic(clamp01(chargeDown / CHARGE_MAX)) : 0;
 		/* Down segment: read fills active→neighbor; charge fills remaining */
@@ -185,9 +224,33 @@ const downHint =
 		root.style.setProperty("--charge-up", upR.toFixed(4));
 		root.style.setProperty("--charge-down", downR.toFixed(4));
 
-		nav.classList.toggle("is-charging-up", upR > 0.03);
-		nav.classList.toggle("is-charging-down", downR > 0.03);
+		const chargingUp = upR > 0.03;
+		const chargingDown = downR > 0.03;
+		nav.classList.toggle("is-charging-up", chargingUp);
+		nav.classList.toggle("is-charging-down", chargingDown);
 		nav.classList.toggle("has-sap-flow", sapDown > 0.04 || sapUp > 0.04);
+
+		/* Accent + node pulse follow the *next* node */
+		if (chargingUp && upZone) {
+			const tone = accentForZone(nav, upZone);
+			sap?.style.setProperty("--sap-accent", tone);
+			root.style.setProperty("--zoneAccent", tone);
+			pulseChargePair(nav, activeZone, upZone);
+		} else if (chargingDown && downZone) {
+			const tone = accentForZone(nav, downZone);
+			sap?.style.setProperty("--sap-accent", tone);
+			root.style.setProperty("--zoneAccent", tone);
+			pulseChargePair(nav, activeZone, downZone);
+		} else {
+			/* Reading fill toward down neighbor uses that destination tone */
+			const readTone = downZone ? accentForZone(nav, downZone) : accentForZone(nav, activeZone);
+			sap?.style.setProperty("--sap-accent", readTone);
+			if (baseZoneAccent) root.style.setProperty("--zoneAccent", baseZoneAccent);
+			clearChargePulse(nav);
+			nav.querySelectorAll(".growth-node.is-lit:not(.is-active), .growth-seed.is-lit").forEach((el) => {
+				el.classList.remove("is-lit");
+			});
+		}
 
 		layoutSapTracks();
 	};
@@ -285,6 +348,10 @@ const downHint =
 
 		const root = shell();
 		if (!root) return;
+
+		baseZoneAccent =
+			root.style.getPropertyValue("--zoneAccent").trim() ||
+			getComputedStyle(root).getPropertyValue("--zoneAccent").trim();
 
 		chromeAbort = new AbortController();
 		const { signal } = chromeAbort;
@@ -396,12 +463,18 @@ const downHint =
 	}
 	@media (max-width: 720px) {
 		.zone-shell {
-			--rail-w: 3.5rem;
+			--rail-w: 2.85rem;
 		}
 		.zone-rail {
-			padding-left: 0.85rem;
-			padding-right: 0.35rem;
+			padding: 1.1rem 0.25rem 5.75rem 0.55rem;
 			justify-content: center;
+		}
+		.zone-canvas {
+			width: min(var(--page-width), calc(100% - var(--rail-w) - 1.1rem));
+			margin-left: calc(var(--rail-w) + 0.15rem);
+			margin-right: auto;
+			padding: 1.5rem 0.85rem calc(7.25rem + env(safe-area-inset-bottom, 0px));
+			box-sizing: border-box;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

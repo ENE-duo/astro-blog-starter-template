@@ -137,64 +137,28 @@ export const playLifeTransitionSound = (target: ZoneTarget) => {
 		}
 		case "sprout": {
 			/*
-			  破土：与 Root 同温区衔接（勿猛跳八度）。
-			  先短 pop，再 Em9 → Aadd9 的内声部推进（爵士色彩，非民俗五声）。
+			  破土（原 Grow 音色）：Gmaj9 → Dmaj7，中音区，与 Root 衔接更顺。
+			  轻 pop 提示破壳，再铺开扩展和弦。
 			*/
 			const popOsc = audio.createOscillator();
 			const popGain = audio.createGain();
 			popOsc.type = "sine";
-			popOsc.frequency.setValueAtTime(220, now);
-			popOsc.frequency.exponentialRampToValueAtTime(392, now + 0.05);
+			popOsc.frequency.setValueAtTime(240, now);
+			popOsc.frequency.exponentialRampToValueAtTime(400, now + 0.045);
 			popGain.gain.setValueAtTime(0.001, now);
-			popGain.gain.linearRampToValueAtTime(0.07, now + 0.012);
-			popGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+			popGain.gain.linearRampToValueAtTime(0.07, now + 0.01);
+			popGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
 			popOsc.connect(popGain);
 			popGain.connect(audio.destination);
 			popOsc.start(now);
-			popOsc.stop(now + 0.06);
+			popOsc.stop(now + 0.055);
 
-			/* Em9 close voicing: E3 B3 D4 F#4 G4 — mid, dewy */
-			const em9 = [
-				{ f: 164.81, v: 0.07, d: 0.48 },
-				{ f: 246.94, v: 0.08, d: 0.46 },
-				{ f: 293.66, v: 0.09, d: 0.44 },
-				{ f: 369.99, v: 0.085, d: 0.42 },
-				{ f: 392.0, v: 0.07, d: 0.4 },
-			];
-			em9.forEach((n, i) => {
-				playOrganicNote(audio, n.f, now + 0.04 + i * 0.028, n.d, {
-					type: i < 2 ? "triangle" : "sine",
-					volume: n.v,
-					lowpassFreq: i === 0 ? 900 : undefined,
-				});
-			});
-			/* Resolve color: Aadd9 (A3 C#4 E4 B4) — soft bloom, still mid */
-			const aAdd9 = [
-				{ f: 220.0, v: 0.06, t: 0.22 },
-				{ f: 277.18, v: 0.075, t: 0.24 },
-				{ f: 329.63, v: 0.08, t: 0.26 },
-				{ f: 493.88, v: 0.055, t: 0.28 },
-			];
-			aAdd9.forEach((n) => {
-				playOrganicNote(audio, n.f, now + n.t, 0.5, {
-					type: "sine",
-					volume: n.v,
-					detune: n.f > 400 ? 3 : -2,
-				});
-			});
-			break;
-		}
-		case "grow": {
-			/*
-			  树冠：Gmaj9 → Dmaj7 开阔推进，中高区但不刺耳。
-			  双振荡 ±4¢ 合唱，比五声琶音更「阳光却高级」。
-			*/
 			const gMaj9 = [
-				{ f: 196.0, v: 0.055, t: 0 }, /* G3 foundation */
-				{ f: 246.94, v: 0.07, t: 0.035 }, /* B3 */
-				{ f: 293.66, v: 0.08, t: 0.07 }, /* D4 */
-				{ f: 349.23, v: 0.075, t: 0.1 }, /* F#4 */
-				{ f: 440.0, v: 0.065, t: 0.13 }, /* A4 (9) */
+				{ f: 196.0, v: 0.055, t: 0.03 },
+				{ f: 246.94, v: 0.07, t: 0.065 },
+				{ f: 293.66, v: 0.08, t: 0.1 },
+				{ f: 349.23, v: 0.075, t: 0.13 },
+				{ f: 440.0, v: 0.065, t: 0.16 },
 			];
 			gMaj9.forEach((n) => {
 				const t = now + n.t;
@@ -211,12 +175,11 @@ export const playLifeTransitionSound = (target: ZoneTarget) => {
 					lowpassFreq: 2200,
 				});
 			});
-			/* Lift to Dmaj7 shell (D4 F#4 A4 C#5) — canopy open */
 			const dMaj7 = [
-				{ f: 293.66, v: 0.06, t: 0.28 },
-				{ f: 369.99, v: 0.07, t: 0.31 },
-				{ f: 440.0, v: 0.065, t: 0.34 },
-				{ f: 554.37, v: 0.05, t: 0.37 },
+				{ f: 293.66, v: 0.06, t: 0.3 },
+				{ f: 369.99, v: 0.07, t: 0.33 },
+				{ f: 440.0, v: 0.065, t: 0.36 },
+				{ f: 554.37, v: 0.05, t: 0.39 },
 			];
 			dMaj7.forEach((n) => {
 				const t = now + n.t;
@@ -231,6 +194,63 @@ export const playLifeTransitionSound = (target: ZoneTarget) => {
 					detune: 3,
 					lowpassFreq: 2600,
 				});
+			});
+			break;
+		}
+		case "grow": {
+			/*
+			  树冠：Em9 → Aadd9，更高更亮；拉长余韵让树冠舒展感落得住。
+			*/
+			const popOsc = audio.createOscillator();
+			const popGain = audio.createGain();
+			popOsc.type = "sine";
+			popOsc.frequency.setValueAtTime(300, now);
+			popOsc.frequency.exponentialRampToValueAtTime(520, now + 0.055);
+			popGain.gain.setValueAtTime(0.001, now);
+			popGain.gain.linearRampToValueAtTime(0.085, now + 0.012);
+			popGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
+			popOsc.connect(popGain);
+			popGain.connect(audio.destination);
+			popOsc.start(now);
+			popOsc.stop(now + 0.08);
+
+			const em9 = [
+				{ f: 329.63, v: 0.085, d: 0.78 },
+				{ f: 392.0, v: 0.09, d: 0.75 },
+				{ f: 493.88, v: 0.088, d: 0.72 },
+				{ f: 587.33, v: 0.075, d: 0.7 },
+				{ f: 739.99, v: 0.055, d: 0.65 },
+			];
+			em9.forEach((n, i) => {
+				playOrganicNote(audio, n.f, now + 0.04 + i * 0.038, n.d, {
+					type: i === 0 ? "triangle" : "sine",
+					volume: n.v,
+				});
+			});
+			const aAdd9 = [
+				{ f: 440.0, v: 0.07, t: 0.32 },
+				{ f: 554.37, v: 0.075, t: 0.36 },
+				{ f: 659.25, v: 0.065, t: 0.4 },
+				{ f: 493.88, v: 0.05, t: 0.44 },
+			];
+			aAdd9.forEach((n) => {
+				playOrganicNote(audio, n.f, now + n.t, 0.85, {
+					type: "sine",
+					volume: n.v,
+					detune: n.f > 500 ? 3 : -2,
+				});
+			});
+			/* Soft hang — canopy afterglow */
+			playOrganicNote(audio, 659.25, now + 0.72, 0.7, {
+				type: "sine",
+				volume: 0.035,
+				detune: -3,
+			});
+			playOrganicNote(audio, 880.0, now + 0.78, 0.75, {
+				type: "triangle",
+				volume: 0.028,
+				detune: 3,
+				lowpassFreq: 2400,
 			});
 			break;
 		}

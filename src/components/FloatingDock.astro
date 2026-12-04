@@ -178,15 +178,21 @@ const hasSections = sections.length > 0;
 		display: inline-flex;
 		align-items: center;
 		gap: 0.35rem;
-		padding: 0.35rem 0.25rem;
+		padding: 0.35rem 0.55rem;
+		margin-inline: -0.3rem;
+		border-radius: 999px;
 		color: #555;
 		font-weight: 600;
 		text-decoration: none;
-		transition: color 0.2s ease, transform 0.2s ease;
+		transition:
+			color 0.2s ease,
+			background-color 0.2s ease,
+			transform 0.2s ease;
 	}
 	.dock-home:hover,
 	.dock-home:focus-visible {
-		color: #222;
+		color: #1f1f1f;
+		background: rgba(0, 0, 0, 0.055);
 		transform: translateY(-1px);
 	}
 	.dock-mid {
@@ -347,6 +353,33 @@ const hasSections = sections.length > 0;
 		}
 		.dock-lock.is-locked .dock-lock__icon {
 			transform: none;
+		}
+	}
+	@media (max-width: 720px) {
+		.floating-dock {
+			bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+			gap: 0.35rem;
+			min-height: 2.75rem;
+			padding: 0.3rem 0.4rem 0.3rem 0.6rem;
+			font-size: 0.86rem;
+			max-width: calc(100vw - 1.25rem);
+		}
+		.dock-mid {
+			--dock-label-w: 6.4rem;
+			--dock-step: 1.85rem;
+			min-width: 3.8rem;
+			padding: 0 0.45rem;
+		}
+		.dock-mid.has-sections {
+			width: calc(var(--dock-step) * 2 + var(--dock-label-w) + 0.1rem);
+			padding: 0 0.1rem;
+		}
+		.dock-home {
+			padding: 0.28rem 0.4rem;
+			gap: 0.25rem;
+		}
+		.dock-page {
+			font-size: 0.78em;
 		}
 	}
 </style>
