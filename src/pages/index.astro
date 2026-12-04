@@ -12,7 +12,7 @@ const [root, sprout, grow] = ZONES;
 		class="home-shell"
 		data-home-shell
 		data-up-url="/root/"
-		style={`--zoneAccent: ${root.accent};`}
+		style={`--zoneAccent: #8a8a8a;`}
 	>
 		<p class="overscroll-hint overscroll-hint--top">继续向上，扎进学术根基 Root ↑</p>
 		<div class="charge-bar charge-bar--top" data-charge="up" aria-hidden="true">
@@ -142,12 +142,10 @@ const [root, sprout, grow] = ZONES;
 		const charging = ratio > 0.03;
 		nav.style.setProperty("--sap-up", ratio.toFixed(4));
 		sap?.style.setProperty("--sap-up", ratio.toFixed(4));
-		/* Seed → Root: sap / edge color = Root (next node) */
-		const rootTone = getComputedStyle(nav).getPropertyValue("--rootAccent").trim();
-		if (rootTone) {
-			sap?.style.setProperty("--sap-accent", rootTone);
-			if (shell) shell.style.setProperty("--zoneAccent", rootTone);
-		}
+		/* Seed → Root: sap / edge color = Seed (origin node) */
+		const seedTone = getComputedStyle(nav).getPropertyValue("--seedAccent").trim() || "#8a8a8a";
+		sap?.style.setProperty("--sap-accent", seedTone);
+		if (shell) shell.style.setProperty("--zoneAccent", seedTone);
 		nav.classList.toggle("is-charging-up", charging);
 		nav.classList.toggle("has-sap-flow", ratio > 0.04);
 

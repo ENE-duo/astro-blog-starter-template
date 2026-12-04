@@ -229,22 +229,22 @@ const downHint =
 		nav.classList.toggle("is-charging-down", chargingDown);
 		nav.classList.toggle("has-sap-flow", sapDown > 0.04 || sapUp > 0.04);
 
-		/* Accent + node pulse follow the *next* node */
+		/* Accent follows *current* (origin) node — Root=brown, Sprout=green, Grow=blue */
+		const originTone =
+			(accentForZone(nav, activeZone) || baseZoneAccent || "").trim() ||
+			getComputedStyle(root).getPropertyValue("--zoneAccent").trim();
+		if (originTone) {
+			nav.style.setProperty("--sap-accent", originTone);
+			nav.style.setProperty("--activeAccent", originTone);
+			sap?.style.setProperty("--sap-accent", originTone);
+			root.style.setProperty("--zoneAccent", originTone);
+		}
+
 		if (chargingUp && upZone) {
-			const tone = accentForZone(nav, upZone);
-			sap?.style.setProperty("--sap-accent", tone);
-			root.style.setProperty("--zoneAccent", tone);
 			pulseChargePair(nav, activeZone, upZone);
 		} else if (chargingDown && downZone) {
-			const tone = accentForZone(nav, downZone);
-			sap?.style.setProperty("--sap-accent", tone);
-			root.style.setProperty("--zoneAccent", tone);
 			pulseChargePair(nav, activeZone, downZone);
 		} else {
-			/* Reading fill toward down neighbor uses that destination tone */
-			const readTone = downZone ? accentForZone(nav, downZone) : accentForZone(nav, activeZone);
-			sap?.style.setProperty("--sap-accent", readTone);
-			if (baseZoneAccent) root.style.setProperty("--zoneAccent", baseZoneAccent);
 			clearChargePulse(nav);
 			nav.querySelectorAll(".growth-node.is-lit:not(.is-active), .growth-seed.is-lit").forEach((el) => {
 				el.classList.remove("is-lit");
