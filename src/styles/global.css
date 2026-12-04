@@ -144,32 +144,31 @@ hr {
 	border-top: 1px solid rgb(var(--gray-light));
 }
 @media (max-width: 768px) {
+	:root {
+		--page-gutter: 0.95rem;
+		--page-width: 100%;
+	}
 	body {
-		font-size: 1rem;
+		font-size: 0.9rem;
+		line-height: 1.62;
 	}
 	main {
-		padding: 1em;
+		padding: 1rem var(--page-gutter) 0;
 	}
-	.overscroll-hint {
-		max-width: min(36rem, calc(100% - 1.25rem));
-		padding: 0 0.5rem;
-		font-size: 0.8rem;
-		line-height: 1.45;
+	h1 {
+		font-size: 1.08em;
 	}
-	.overscroll-hint--top {
-		top: max(0.55rem, env(safe-area-inset-top, 0px));
+	h2 {
+		font-size: 1.04em;
 	}
-	.overscroll-hint--bottom {
-		bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+	blockquote {
+		font-size: 1.15em;
+		padding-left: 14px;
 	}
+	/* Mobile: charge UX off — hide chrome entirely */
+	.overscroll-hint,
 	.charge-bar {
-		height: 4px;
-	}
-	.charge-bar--top {
-		top: env(safe-area-inset-top, 0px);
-	}
-	.charge-bar--bottom {
-		bottom: env(safe-area-inset-bottom, 0px);
+		display: none !important;
 	}
 }
 

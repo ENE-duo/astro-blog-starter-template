@@ -278,4 +278,48 @@ const showZoneTabs = Boolean(activeZone);
 			transition: none;
 		}
 	}
+	@media (max-width: 768px) {
+		header {
+			margin-top: 4.5vh;
+			padding: 0;
+		}
+		header.is-home .status-rule {
+			margin-bottom: 0.45rem;
+		}
+		.status-bar {
+			margin-bottom: 0.75rem;
+			font-size: 0.8em;
+		}
+		.status-social {
+			gap: 0.7rem;
+		}
+		.status-rule {
+			margin-bottom: 1rem;
+		}
+		.identity-row {
+			gap: 0.75rem;
+		}
+		.identity {
+			gap: 0.65rem;
+		}
+		.identity img {
+			width: 44px;
+			height: 44px;
+		}
+		.identity strong {
+			font-size: 1.05em;
+		}
+		.identity small {
+			font-size: 0.78em;
+		}
+		.zone-tabs {
+			gap: 0.35rem;
+		}
+		.zone-tab {
+			font-size: 0.84em;
+		}
+		.zone-tab + .zone-tab::before {
+			margin-right: 0.35rem;
+		}
+	}
 </style>

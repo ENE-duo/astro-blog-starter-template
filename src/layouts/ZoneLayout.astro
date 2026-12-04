@@ -312,9 +312,12 @@ const downHint =
 		navigate(url);
 	};
 
+	/** Mobile: no overscroll charge — navigate via dock / axis taps only */
+	const chargeAllowed = () => !window.matchMedia("(max-width: 768px)").matches;
+
 	const applyCharge = (dir: "up" | "down", delta: number) => {
 		const root = shell();
-		if (!root || navigating) return;
+		if (!root || navigating || !chargeAllowed()) return;
 
 		if (dir === "up") {
 			const url = root.dataset.upUrl || "";
@@ -371,56 +374,59 @@ const downHint =
 		);
 		window.addEventListener("resize", () => layoutSapTracks(), { signal });
 
-		window.addEventListener(
-			"wheel",
-			(event) => {
-				if (navigating) return;
-				const dy = event.deltaY;
-				const canUp = Boolean(root.dataset.upUrl);
-				const canDown = Boolean(root.dataset.downUrl);
-				if (dy < 0 && atTop() && canUp) {
-					event.preventDefault();
-					applyCharge("up", -dy);
-				} else if (dy > 0 && atBottom() && canDown) {
-					event.preventDefault();
-					applyCharge("down", dy);
-				} else if (!atTop() && !atBottom()) {
-					resetCharge();
-					sleepHints();
-				}
-			},
-			{ passive: false, signal },
-		);
+		if (chargeAllowed()) {
+			window.addEventListener(
+				"wheel",
+				(event) => {
+					if (navigating) return;
+					const dy = event.deltaY;
+					const canUp = Boolean(root.dataset.upUrl);
+					const canDown = Boolean(root.dataset.downUrl);
+					if (dy < 0 && atTop() && canUp) {
+						event.preventDefault();
+						applyCharge("up", -dy);
+					} else if (dy > 0 && atBottom() && canDown) {
+						event.preventDefault();
+						applyCharge("down", dy);
+					} else if (!atTop() && !atBottom()) {
+						resetCharge();
+						sleepHints();
+					}
+				},
+				{ passive: false, signal },
+			);
 
-		let touchY = 0;
-		window.addEventListener(
-			"touchstart",
-			(event) => {
-				touchY = event.touches[0]?.clientY ?? 0;
-			},
-			{ passive: true, signal },
-		);
-		window.addEventListener(
-			"touchmove",
-			(event) => {
-				if (navigating || !event.touches[0]) return;
-				const y = event.touches[0].clientY;
-				const dy = touchY - y;
-				touchY = y;
-				const canUp = Boolean(root.dataset.upUrl);
-				const canDown = Boolean(root.dataset.downUrl);
-				if (dy < 0 && atTop() && canUp) applyCharge("up", -dy * 1.6);
-				else if (dy > 0 && atBottom() && canDown) applyCharge("down", dy * 1.6);
-				else if (!atTop() && !atBottom()) sleepHints();
-			},
-			{ passive: true, signal },
-		);
+			let touchY = 0;
+			window.addEventListener(
+				"touchstart",
+				(event) => {
+					touchY = event.touches[0]?.clientY ?? 0;
+				},
+				{ passive: true, signal },
+			);
+			window.addEventListener(
+				"touchmove",
+				(event) => {
+					if (navigating || !event.touches[0]) return;
+					const y = event.touches[0].clientY;
+					const dy = touchY - y;
+					touchY = y;
+					const canUp = Boolean(root.dataset.upUrl);
+					const canDown = Boolean(root.dataset.downUrl);
+					if (dy < 0 && atTop() && canUp) applyCharge("up", -dy * 1.6);
+					else if (dy > 0 && atBottom() && canDown) applyCharge("down", dy * 1.6);
+					else if (!atTop() && !atBottom()) sleepHints();
+				},
+				{ passive: true, signal },
+			);
+		}
 
 		updateReadProgress();
 	};
 
 	bindZoneChrome();
 	document.addEventListener("astro:page-load", bindZoneChrome);
+	window.matchMedia("(max-width: 768px)").addEventListener("change", bindZoneChrome);
 </script>
 
 <style is:global>
@@ -463,17 +469,18 @@ const downHint =
 	}
 	@media (max-width: 720px) {
 		.zone-shell {
-			--rail-w: 2.85rem;
+			--rail-w: 2.6rem;
+			font-size: 0.92em;
 		}
 		.zone-rail {
-			padding: 1.1rem 0.25rem 5.75rem 0.55rem;
+			padding: 0.9rem 0.2rem 5.5rem 0.45rem;
 			justify-content: center;
 		}
 		.zone-canvas {
-			width: min(var(--page-width), calc(100% - var(--rail-w) - 1.1rem));
-			margin-left: calc(var(--rail-w) + 0.15rem);
+			width: min(var(--page-width), calc(100% - var(--rail-w) - 0.85rem));
+			margin-left: calc(var(--rail-w) + 0.1rem);
 			margin-right: auto;
-			padding: 1.5rem 0.85rem calc(7.25rem + env(safe-area-inset-bottom, 0px));
+			padding: 1.15rem 0.7rem calc(6.75rem + env(safe-area-inset-bottom, 0px));
 			box-sizing: border-box;
 		}
 	}
