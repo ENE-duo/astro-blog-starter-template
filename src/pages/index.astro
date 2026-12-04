@@ -81,7 +81,15 @@ const [root, sprout, grow] = ZONES;
 <script>
 	import { navigate } from "astro:transitions/client";
 	import { playChargeTick, playLifeTransitionSound, resetChargeSfx, targetFromUrl } from "../lib/charge-sfx";
-	import { setGardenVt } from "../lib/garden-vt";
+	import {
+		CHARGE_DECAY_PER_MS,
+		clearGardenVt,
+		clearGardenVtActive,
+		markGardenVtActive,
+		recoverStuckNavigation,
+		setGardenVt,
+		unlockGardenScroll,
+	} from "../lib/garden-vt";
 
 	const tones = ["zone-root", "zone-sprout", "zone-grow"] as const;
 	let hideTimer = 0;
@@ -90,8 +98,6 @@ const [root, sprout, grow] = ZONES;
 
 	/* —— Seed → Root：轴上向上，顶边蓄力（静默提示至滚轮） —— */
 	const HOME_CHARGE_MAX = 900;
-	/* Per ~16ms frame (was 28 @ 32ms) — same wall-clock drain */
-	const HOME_CHARGE_DECAY = 14;
 	let homeAbort: AbortController | null = null;
 	let homeCharge = 0;
 	let homeDecay = 0;
@@ -190,12 +196,15 @@ const [root, sprout, grow] = ZONES;
 
 	const startHomeDecay = () => {
 		if (homeDecay) window.cancelAnimationFrame(homeDecay);
-		const step = () => {
+		let lastTs = performance.now();
+		const step = (now: number) => {
 			if (homeCharge <= 0) {
 				homeDecay = 0;
 				return;
 			}
-			homeCharge = Math.max(0, homeCharge - HOME_CHARGE_DECAY);
+			const dt = Math.min(50, Math.max(0, now - lastTs));
+			lastTs = now;
+			homeCharge = Math.max(0, homeCharge - CHARGE_DECAY_PER_MS * dt);
 			setHomeChargeUi(homeCharge);
 			if (homeCharge > 0) homeDecay = window.requestAnimationFrame(step);
 			else homeDecay = 0;
@@ -203,15 +212,25 @@ const [root, sprout, grow] = ZONES;
 		homeDecay = window.requestAnimationFrame(step);
 	};
 
+	const abortHomeNavigate = () => {
+		homeNavigating = false;
+		unlockGardenScroll();
+		clearGardenVt();
+		clearGardenVtActive();
+	};
+
 	const goRoot = (url: string) => {
 		if (homeNavigating || !url) return;
 		homeNavigating = true;
+		const stayPath = location.pathname;
 		if (homeDecay) window.cancelAnimationFrame(homeDecay);
 		homeDecay = 0;
 		setGardenVt("rail");
+		markGardenVtActive();
 		playLifeTransitionSound(targetFromUrl(url));
 		resetHomeCharge();
-		navigate(url, { info: { gardenVt: "rail" } });
+		recoverStuckNavigation(stayPath, () => homeNavigating, abortHomeNavigate);
+		void Promise.resolve(navigate(url, { info: { gardenVt: "rail" } })).catch(abortHomeNavigate);
 	};
 
 	/** Mobile: no Seed→Root overscroll charge — use Root link / axis */

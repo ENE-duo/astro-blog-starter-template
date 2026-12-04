@@ -251,10 +251,17 @@ const { title, description, image } = Astro.props;
 				else done();
 			};
 
-			document.addEventListener("astro:before-preparation", () => {
+			document.addEventListener("astro:before-preparation", ((event: Event) => {
 				markGardenVtActive();
 				if (document.querySelector("[data-zone-shell]")) lockGardenScroll();
-			});
+				/* Cancelled preparation must not leave freeze/lock sticky */
+				queueMicrotask(() => {
+					if (!(event as Event).defaultPrevented) return;
+					clearGardenVtActive();
+					unlockGardenScroll();
+					clearGardenVt();
+				});
+			}) as EventListener);
 
 			document.addEventListener("astro:before-swap", ((event: Event) => {
 				const e = event as Event & {
@@ -287,8 +294,16 @@ const { title, description, image } = Astro.props;
 						return;
 					}
 					if (url.origin !== location.origin) return;
-					markGardenVtActive();
-					setGardenVt(gardenNavDir(zoneFromPath(location.pathname), zoneFromPath(url.pathname)));
+					/* Hash-only / same-path: never arm freeze (was the sticky bug) */
+					if (url.pathname === location.pathname && url.search === location.search) {
+						return;
+					}
+					const dir = gardenNavDir(
+						zoneFromPath(location.pathname),
+						zoneFromPath(url.pathname),
+					);
+					setGardenVt(dir);
+					if (dir) markGardenVtActive();
 				},
 				true,
 			);

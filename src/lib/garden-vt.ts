@@ -9,6 +9,10 @@ export type GardenVtDir = "up" | "down" | "rail";
 
 const STACK = ["grow", "sprout", "root"] as const;
 const ACTIVE = "is-garden-vt-active";
+/** If VT never finishes (cancelled click / hung nav), unstick freeze styles */
+const FREEZE_FAILSAFE_MS = 6000;
+
+let freezeFailsafe = 0;
 
 export const zoneFromPath = (pathname: string): string => {
 	if (!pathname || pathname === "/") return "home";
@@ -34,13 +38,27 @@ export const setGardenVt = (dir: GardenVtDir | null) => {
 
 export const clearGardenVt = () => setGardenVt(null);
 
+const armFreezeFailsafe = () => {
+	if (typeof window === "undefined") return;
+	if (freezeFailsafe) window.clearTimeout(freezeFailsafe);
+	freezeFailsafe = window.setTimeout(() => {
+		freezeFailsafe = 0;
+		document.documentElement.classList.remove(ACTIVE);
+	}, FREEZE_FAILSAFE_MS);
+};
+
 /** Freeze live filters/loops before VT capture — huge paint win. */
 export const markGardenVtActive = () => {
 	document.documentElement.classList.add(ACTIVE);
+	armFreezeFailsafe();
 };
 
 export const clearGardenVtActive = () => {
 	document.documentElement.classList.remove(ACTIVE);
+	if (freezeFailsafe) {
+		window.clearTimeout(freezeFailsafe);
+		freezeFailsafe = 0;
+	}
 };
 
 export const lockGardenScroll = () => {
@@ -60,4 +78,23 @@ export const unlockGardenScroll = () => {
 	root.classList.remove("is-garden-vt-lock");
 	root.style.removeProperty("--garden-lock-top");
 	delete root.dataset.gardenLockY;
+};
+
+/** Wall-clock decay matching legacy 28 units / 32ms (refresh-rate independent). */
+export const CHARGE_DECAY_PER_MS = 28 / 32;
+
+/** If client navigate hangs/rejects while still on stayPath, disarm UI locks. */
+export const recoverStuckNavigation = (
+	stayPath: string,
+	isArmed: () => boolean,
+	disarm: () => void,
+) => {
+	window.setTimeout(() => {
+		if (!isArmed()) return;
+		if (location.pathname !== stayPath) return;
+		disarm();
+		unlockGardenScroll();
+		clearGardenVt();
+		clearGardenVtActive();
+	}, 8000);
 };
