@@ -3,14 +3,14 @@
  * Pull: electronic square blips.
  * Jump: organic triangle/sine “life bloom” per zone (Zelda / ACNH feel).
  *
- * AudioContext starts suspended until a user gesture — we unlock early on
- * pointer/key/wheel so the first charge tick / jump is not delayed.
+ * Chrome/Edge: AudioContext.resume() ONLY from real user activation
+ * (pointer/touch/key). wheel / page-load do NOT unlock — never start unlock
+ * from those, or a shared promise can poison later gesture attempts.
  */
 
 export type ZoneTarget = "home" | "root" | "sprout" | "grow";
 
 let ctx: AudioContext | null = null;
-let unlockPromise: Promise<AudioContext | null> | null = null;
 let unlockBound = false;
 let lastTickAt = 0;
 let lastTickRatio = -1;
@@ -26,53 +26,84 @@ const createAudioContext = (): AudioContext | null => {
 	return new AudioCtx();
 };
 
-/** Resume + silent buffer — required on Chrome/Safari before audible output. */
-export const unlockGardenAudio = (): Promise<AudioContext | null> => {
-	if (ctx?.state === "running") return Promise.resolve(ctx);
+const ensureCtx = (): AudioContext | null => {
+	if (!ctx) ctx = createAudioContext();
+	return ctx;
+};
 
-	if (!unlockPromise) {
-		unlockPromise = (async () => {
-			if (!ctx) ctx = createAudioContext();
-			if (!ctx) return null;
-
-			if (ctx.state === "suspended") {
-				try {
-					await ctx.resume();
-				} catch {
-					/* stay suspended — caller will no-op */
-				}
-			}
-
-			/* iOS / strict autoplay: play a zero-length buffer inside the gesture turn */
-			try {
-				const buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
-				const source = ctx.createBufferSource();
-				source.buffer = buffer;
-				source.connect(ctx.destination);
-				source.start(0);
-			} catch {
-				/* ignore */
-			}
-
-			return ctx.state === "running" ? ctx : null;
-		})().finally(() => {
-			unlockPromise = null;
-		});
+/** Silent one-sample buffer — helps Safari/Chrome latch output in the gesture turn. */
+const tapSilentBuffer = (audio: AudioContext) => {
+	try {
+		const buffer = audio.createBuffer(1, 1, audio.sampleRate);
+		const source = audio.createBufferSource();
+		source.buffer = buffer;
+		source.connect(audio.destination);
+		source.start(0);
+	} catch {
+		/* ignore */
 	}
-	return unlockPromise;
+};
+
+/**
+ * Synchronously kick resume inside a real user-gesture handler.
+ * Must not be shared across wheel/page-load callers.
+ */
+export const unlockGardenAudioSync = (): AudioContext | null => {
+	const audio = ensureCtx();
+	if (!audio) return null;
+	if (audio.state === "suspended") {
+		try {
+			void audio.resume();
+		} catch {
+			/* ignore */
+		}
+	}
+	tapSilentBuffer(audio);
+	return audio;
+};
+
+/** Async helper — safe after a prior sync unlock / sticky activation. */
+export const unlockGardenAudio = (): Promise<AudioContext | null> => {
+	const audio = unlockGardenAudioSync();
+	if (!audio) return Promise.resolve(null);
+	if (audio.state === "running") return Promise.resolve(audio);
+	return audio
+		.resume()
+		.then(() => (audio.state === "running" ? audio : null))
+		.catch(() => null);
+};
+
+const withRunningAudio = (play: (audio: AudioContext) => void) => {
+	const audio = ensureCtx();
+	if (!audio) return;
+
+	const run = () => {
+		if (audio.state === "running") play(audio);
+	};
+
+	if (audio.state === "running") {
+		run();
+		return;
+	}
+
+	/* Sticky activation from an earlier click/tap — resume then play. */
+	try {
+		void audio.resume().then(run).catch(() => {});
+	} catch {
+		/* ignore */
+	}
 };
 
 const bindAudioUnlock = () => {
 	if (unlockBound || typeof window === "undefined") return;
 	unlockBound = true;
 	const warm = () => {
-		void unlockGardenAudio();
+		unlockGardenAudioSync();
 	};
-	for (const type of ["pointerdown", "touchstart", "keydown", "wheel"] as const) {
+	/* ONLY events that grant user activation in Chrome/Edge — not wheel, not page-load */
+	for (const type of ["pointerdown", "touchstart", "mousedown", "keydown", "click"] as const) {
 		window.addEventListener(type, warm, { passive: true, capture: true });
 	}
-	/* Re-warm after client navigations — some browsers re-suspend AudioContext */
-	document.addEventListener("astro:page-load", warm);
 };
 
 bindAudioUnlock();
@@ -151,7 +182,7 @@ const scheduleLifeBloom = (audio: AudioContext, target: ZoneTarget) => {
 			notes.forEach((freq, i) => {
 				playOrganicNote(audio, freq, now + i * 0.065, 0.45, {
 					type: "triangle",
-					volume: 0.14,
+					volume: 0.18,
 					lowpassFreq: 680,
 				});
 			});
@@ -164,7 +195,7 @@ const scheduleLifeBloom = (audio: AudioContext, target: ZoneTarget) => {
 			popOsc.frequency.setValueAtTime(240, now);
 			popOsc.frequency.exponentialRampToValueAtTime(400, now + 0.045);
 			popGain.gain.setValueAtTime(0.001, now);
-			popGain.gain.linearRampToValueAtTime(0.07, now + 0.01);
+			popGain.gain.linearRampToValueAtTime(0.09, now + 0.01);
 			popGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
 			popOsc.connect(popGain);
 			popGain.connect(audio.destination);
@@ -172,11 +203,11 @@ const scheduleLifeBloom = (audio: AudioContext, target: ZoneTarget) => {
 			popOsc.stop(now + 0.055);
 
 			const gMaj9 = [
-				{ f: 196.0, v: 0.055, t: 0.03 },
-				{ f: 246.94, v: 0.07, t: 0.065 },
-				{ f: 293.66, v: 0.08, t: 0.1 },
-				{ f: 349.23, v: 0.075, t: 0.13 },
-				{ f: 440.0, v: 0.065, t: 0.16 },
+				{ f: 196.0, v: 0.07, t: 0.03 },
+				{ f: 246.94, v: 0.085, t: 0.065 },
+				{ f: 293.66, v: 0.1, t: 0.1 },
+				{ f: 349.23, v: 0.09, t: 0.13 },
+				{ f: 440.0, v: 0.08, t: 0.16 },
 			];
 			gMaj9.forEach((n) => {
 				const t = now + n.t;
@@ -194,10 +225,10 @@ const scheduleLifeBloom = (audio: AudioContext, target: ZoneTarget) => {
 				});
 			});
 			const dMaj7 = [
-				{ f: 293.66, v: 0.06, t: 0.3 },
-				{ f: 369.99, v: 0.07, t: 0.33 },
-				{ f: 440.0, v: 0.065, t: 0.36 },
-				{ f: 554.37, v: 0.05, t: 0.39 },
+				{ f: 293.66, v: 0.075, t: 0.3 },
+				{ f: 369.99, v: 0.085, t: 0.33 },
+				{ f: 440.0, v: 0.08, t: 0.36 },
+				{ f: 554.37, v: 0.06, t: 0.39 },
 			];
 			dMaj7.forEach((n) => {
 				const t = now + n.t;
@@ -222,7 +253,7 @@ const scheduleLifeBloom = (audio: AudioContext, target: ZoneTarget) => {
 			popOsc.frequency.setValueAtTime(300, now);
 			popOsc.frequency.exponentialRampToValueAtTime(520, now + 0.055);
 			popGain.gain.setValueAtTime(0.001, now);
-			popGain.gain.linearRampToValueAtTime(0.085, now + 0.012);
+			popGain.gain.linearRampToValueAtTime(0.1, now + 0.012);
 			popGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
 			popOsc.connect(popGain);
 			popGain.connect(audio.destination);
@@ -230,11 +261,11 @@ const scheduleLifeBloom = (audio: AudioContext, target: ZoneTarget) => {
 			popOsc.stop(now + 0.08);
 
 			const em9 = [
-				{ f: 329.63, v: 0.085, d: 0.78 },
-				{ f: 392.0, v: 0.09, d: 0.75 },
-				{ f: 493.88, v: 0.088, d: 0.72 },
-				{ f: 587.33, v: 0.075, d: 0.7 },
-				{ f: 739.99, v: 0.055, d: 0.65 },
+				{ f: 329.63, v: 0.1, d: 0.78 },
+				{ f: 392.0, v: 0.11, d: 0.75 },
+				{ f: 493.88, v: 0.1, d: 0.72 },
+				{ f: 587.33, v: 0.09, d: 0.7 },
+				{ f: 739.99, v: 0.065, d: 0.65 },
 			];
 			em9.forEach((n, i) => {
 				playOrganicNote(audio, n.f, now + 0.04 + i * 0.038, n.d, {
@@ -243,10 +274,10 @@ const scheduleLifeBloom = (audio: AudioContext, target: ZoneTarget) => {
 				});
 			});
 			const aAdd9 = [
-				{ f: 440.0, v: 0.07, t: 0.32 },
-				{ f: 554.37, v: 0.075, t: 0.36 },
-				{ f: 659.25, v: 0.065, t: 0.4 },
-				{ f: 493.88, v: 0.05, t: 0.44 },
+				{ f: 440.0, v: 0.085, t: 0.32 },
+				{ f: 554.37, v: 0.09, t: 0.36 },
+				{ f: 659.25, v: 0.08, t: 0.4 },
+				{ f: 493.88, v: 0.06, t: 0.44 },
 			];
 			aAdd9.forEach((n) => {
 				playOrganicNote(audio, n.f, now + n.t, 0.85, {
@@ -257,12 +288,12 @@ const scheduleLifeBloom = (audio: AudioContext, target: ZoneTarget) => {
 			});
 			playOrganicNote(audio, 659.25, now + 0.72, 0.7, {
 				type: "sine",
-				volume: 0.035,
+				volume: 0.045,
 				detune: -3,
 			});
 			playOrganicNote(audio, 880.0, now + 0.78, 0.75, {
 				type: "triangle",
-				volume: 0.028,
+				volume: 0.035,
 				detune: 3,
 				lowpassFreq: 2400,
 			});
@@ -273,7 +304,7 @@ const scheduleLifeBloom = (audio: AudioContext, target: ZoneTarget) => {
 			notes.forEach((freq, i) => {
 				playOrganicNote(audio, freq, now + i * 0.06, 0.38, {
 					type: "sine",
-					volume: 0.09,
+					volume: 0.12,
 				});
 			});
 			break;
@@ -292,10 +323,8 @@ export const playChargeTick = (ratio: number) => {
 	lastTickRatio = r;
 
 	const base = 220 + r * 420;
-	const gain = (0.045 + r * 0.028) * 1.15;
-	/* Must go through unlock — sync getRunningAudio() dropped ticks while still suspended */
-	void unlockGardenAudio().then((audio) => {
-		if (!audio || audio.state !== "running") return;
+	const gain = (0.07 + r * 0.045) * 1.25;
+	withRunningAudio((audio) => {
 		playSquareBlip(audio, base, 0.055, gain, base * 1.06);
 	});
 };
@@ -306,8 +335,7 @@ export const playChargeTick = (ratio: number) => {
  */
 export const playLifeTransitionSound = (target: ZoneTarget) => {
 	lastTickRatio = -1;
-	void unlockGardenAudio().then((audio) => {
-		if (!audio || audio.state !== "running") return;
+	withRunningAudio((audio) => {
 		scheduleLifeBloom(audio, target);
 	});
 };

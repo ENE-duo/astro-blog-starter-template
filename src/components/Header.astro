@@ -18,6 +18,7 @@ const showZoneTabs = Boolean(activeZone);
 			<>
 				<div class="status-bar">
 					<span class="status-location"><span class="status-dot" aria-hidden="true"></span>Hangzhou · Embedded AI</span>
+					<p class="audio-hint" data-audio-hint hidden>轻点页面，唤醒声音</p>
 					<nav class="status-social" aria-label="外部主页链接">
 						<a
 							class="status-link status-link--github"
@@ -133,6 +134,7 @@ const showZoneTabs = Boolean(activeZone);
 		margin-bottom: 0;
 	}
 	.status-bar {
+		position: relative;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
@@ -152,10 +154,52 @@ const showZoneTabs = Boolean(activeZone);
 		background: #b5b5b5;
 		vertical-align: middle;
 	}
+	.audio-hint {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		z-index: 1;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		color: #9a9a9a;
+		font: inherit;
+		font-size: 0.95em;
+		font-weight: 400;
+		letter-spacing: 0.03em;
+		line-height: 1;
+		white-space: nowrap;
+		background: none;
+		pointer-events: none;
+		user-select: none;
+		opacity: 0;
+		transform: translate(-50%, -50%);
+	}
+	.audio-hint.is-visible {
+		opacity: 1;
+	}
+	.audio-hint.is-blinking {
+		animation: audio-hint-blink 1.35s ease-in-out infinite;
+	}
+	@keyframes audio-hint-blink {
+		0%,
+		100% {
+			opacity: 0.28;
+		}
+		50% {
+			opacity: 1;
+		}
+	}
 	.status-social {
 		display: flex;
 		align-items: center;
 		gap: 0.95rem;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.audio-hint.is-blinking {
+			animation: none;
+			opacity: 0.85;
+		}
 	}
 	.status-link {
 		display: inline-flex;
@@ -289,6 +333,9 @@ const showZoneTabs = Boolean(activeZone);
 		.status-bar {
 			margin-bottom: 0.75rem;
 			font-size: 0.8em;
+		}
+		.audio-hint {
+			display: none !important;
 		}
 		.status-social {
 			gap: 0.7rem;

@@ -72,7 +72,13 @@ const downHint =
 
 <script>
 	import { navigate } from "astro:transitions/client";
-	import { playChargeTick, playLifeTransitionSound, resetChargeSfx, targetFromUrl } from "../lib/charge-sfx";
+	import {
+		playChargeTick,
+		playLifeTransitionSound,
+		resetChargeSfx,
+		targetFromUrl,
+		unlockGardenAudioSync,
+	} from "../lib/charge-sfx";
 	import {
 		CHARGE_DECAY_PER_MS,
 		clamp01,
@@ -332,6 +338,8 @@ const downHint =
 		decayTimer = 0;
 		setGardenVt(dir);
 		markGardenVtActive();
+		/* Click-nav has gesture; wheel-nav relies on prior sticky unlock */
+		unlockGardenAudioSync();
 		playLifeTransitionSound(targetFromUrl(url));
 		resetCharge();
 		sleepHints();

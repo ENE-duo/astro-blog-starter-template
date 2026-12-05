@@ -23,13 +23,13 @@ const [root, sprout, grow] = ZONES;
 		<main class="garden">
 			<section class="garden-grid" aria-label="数字花园">
 				<aside class="manifesto" transition:name="garden-manifesto" transition:animate="none">
-					<a class="manifesto-identity" href="/">
+					<div class="manifesto-identity">
 						<img src="/avatar.jpg" alt="" width="96" height="96" />
 						<span>
 							<strong>dwoduo</strong>
 							<small>嵌入式 AI 算法 · 端侧性能优化</small>
 						</span>
-					</a>
+					</div>
 
 					<div class="manifesto-copy">
 						<p class="lead">
@@ -80,7 +80,13 @@ const [root, sprout, grow] = ZONES;
 
 <script>
 	import { navigate } from "astro:transitions/client";
-	import { playChargeTick, playLifeTransitionSound, resetChargeSfx, targetFromUrl } from "../lib/charge-sfx";
+	import {
+		playChargeTick,
+		playLifeTransitionSound,
+		resetChargeSfx,
+		targetFromUrl,
+		unlockGardenAudioSync,
+	} from "../lib/charge-sfx";
 	import {
 		CHARGE_DECAY_PER_MS,
 		clamp01,
@@ -228,6 +234,7 @@ const [root, sprout, grow] = ZONES;
 		homeDecay = 0;
 		setGardenVt("rail");
 		markGardenVtActive();
+		unlockGardenAudioSync();
 		playLifeTransitionSound(targetFromUrl(url));
 		resetHomeCharge();
 		recoverStuckNavigation(stayPath, () => homeNavigating, abortHomeNavigate);
@@ -444,6 +451,73 @@ const [root, sprout, grow] = ZONES;
 		light(null);
 		hideHint();
 	});
+
+	/* —— 桌面端：首次手势前轻提示解锁 Web Audio —— */
+	const AUDIO_HINT_KEY = "garden-audio-hint-dismissed";
+	let audioHintBound = false;
+	let audioHintShowTimer = 0;
+
+	const audioHintEl = () => document.querySelector<HTMLElement>("[data-audio-hint]");
+
+	const isDesktopAudioHint = () => window.matchMedia("(min-width: 769px)").matches;
+
+	const dismissAudioHint = () => {
+		unlockGardenAudioSync();
+		try {
+			sessionStorage.setItem(AUDIO_HINT_KEY, "1");
+		} catch {
+			/* private mode */
+		}
+		window.clearTimeout(audioHintShowTimer);
+		audioHintShowTimer = 0;
+		const el = audioHintEl();
+		if (!el) return;
+		el.classList.remove("is-visible", "is-blinking");
+		el.hidden = true;
+	};
+
+	const syncAudioHint = () => {
+		const el = audioHintEl();
+		if (!el) return;
+		let dismissed = false;
+		try {
+			dismissed = sessionStorage.getItem(AUDIO_HINT_KEY) === "1";
+		} catch {
+			dismissed = false;
+		}
+		window.clearTimeout(audioHintShowTimer);
+		audioHintShowTimer = 0;
+		if (dismissed || !isDesktopAudioHint()) {
+			el.classList.remove("is-visible", "is-blinking");
+			el.hidden = true;
+			return;
+		}
+		el.hidden = false;
+		audioHintShowTimer = window.setTimeout(() => {
+			el.classList.add("is-visible", "is-blinking");
+		}, 400);
+	};
+
+	const bindAudioHint = () => {
+		syncAudioHint();
+		if (audioHintBound) return;
+		audioHintBound = true;
+
+		window.addEventListener(
+			"pointerdown",
+			() => {
+				const el = audioHintEl();
+				if (!el || el.hidden) return;
+				dismissAudioHint();
+			},
+			{ capture: true, passive: true },
+		);
+
+		window.matchMedia("(min-width: 769px)").addEventListener("change", syncAudioHint);
+	};
+
+	bindAudioHint();
+	document.addEventListener("astro:page-load", syncAudioHint);
 </script>
 
 <style define:vars={{ rootAccent: root.accent, sproutAccent: sprout.accent, growAccent: grow.accent }}>
@@ -474,18 +548,6 @@ const [root, sprout, grow] = ZONES;
 		gap: 1.05rem;
 		margin-bottom: 1.55rem;
 		color: inherit;
-		text-decoration: none;
-		transition: transform 0.2s ease, filter 0.2s ease;
-	}
-	.manifesto-identity:hover,
-	.manifesto-identity:focus-visible {
-		transform: translateY(-1px);
-		filter: brightness(1.02);
-	}
-	.manifesto-identity:focus-visible {
-		outline: 2px solid currentColor;
-		outline-offset: 4px;
-		border-radius: 2px;
 	}
 	.manifesto-identity img {
 		width: 96px;
@@ -668,15 +730,13 @@ const [root, sprout, grow] = ZONES;
 		color: var(--growAccent);
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.zone-link,
-		.manifesto-identity {
+		.zone-link {
 			transition: none;
 		}
 		.zone-link:hover,
 		.zone-link:focus-visible,
 		.zone-link:active,
-		.zone-link.is-lit,
-		.manifesto-identity:hover {
+		.zone-link.is-lit {
 			transform: none;
 			filter: none;
 		}
