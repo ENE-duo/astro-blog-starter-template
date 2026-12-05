@@ -87,6 +87,7 @@ const [root, sprout, grow] = ZONES;
 		clearGardenVt,
 		clearGardenVtActive,
 		easeOutCubic,
+		lockGardenScroll,
 		markGardenVtActive,
 		recoverStuckNavigation,
 		setGardenVt,
@@ -221,6 +222,8 @@ const [root, sprout, grow] = ZONES;
 		if (homeNavigating || !url) return;
 		homeNavigating = true;
 		const stayPath = location.pathname;
+		/* Lock FIRST while scrollY is still real (symmetric with zone go) */
+		lockGardenScroll();
 		if (homeDecay) window.cancelAnimationFrame(homeDecay);
 		homeDecay = 0;
 		setGardenVt("rail");

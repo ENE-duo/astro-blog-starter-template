@@ -11,18 +11,14 @@ export type ZoneTarget = "home" | "root" | "sprout" | "grow";
 
 let ctx: AudioContext | null = null;
 let unlockPromise: Promise<AudioContext | null> | null = null;
-let unlocked = false;
 let unlockBound = false;
 let lastTickAt = 0;
 let lastTickRatio = -1;
-let muted = false;
 
 const createAudioContext = (): AudioContext | null => {
 	if (typeof window === "undefined") return null;
-	if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-		muted = true;
-		return null;
-	}
+	/* Do NOT mute on prefers-reduced-motion — that flag is for visual motion;
+	   Windows "动画效果" off would otherwise silence all garden SFX permanently. */
 	const AudioCtx =
 		window.AudioContext ||
 		(window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -32,8 +28,7 @@ const createAudioContext = (): AudioContext | null => {
 
 /** Resume + silent buffer — required on Chrome/Safari before audible output. */
 export const unlockGardenAudio = (): Promise<AudioContext | null> => {
-	if (muted) return Promise.resolve(null);
-	if (unlocked && ctx?.state === "running") return Promise.resolve(ctx);
+	if (ctx?.state === "running") return Promise.resolve(ctx);
 
 	if (!unlockPromise) {
 		unlockPromise = (async () => {
@@ -44,7 +39,7 @@ export const unlockGardenAudio = (): Promise<AudioContext | null> => {
 				try {
 					await ctx.resume();
 				} catch {
-					return ctx;
+					/* stay suspended — caller will no-op */
 				}
 			}
 
@@ -59,8 +54,7 @@ export const unlockGardenAudio = (): Promise<AudioContext | null> => {
 				/* ignore */
 			}
 
-			unlocked = ctx.state === "running";
-			return ctx;
+			return ctx.state === "running" ? ctx : null;
 		})().finally(() => {
 			unlockPromise = null;
 		});
@@ -77,20 +71,11 @@ const bindAudioUnlock = () => {
 	for (const type of ["pointerdown", "touchstart", "keydown", "wheel"] as const) {
 		window.addEventListener(type, warm, { passive: true, capture: true });
 	}
+	/* Re-warm after client navigations — some browsers re-suspend AudioContext */
+	document.addEventListener("astro:page-load", warm);
 };
 
 bindAudioUnlock();
-
-const getRunningAudio = (): AudioContext | null => {
-	if (muted) return null;
-	if (!ctx) ctx = createAudioContext();
-	if (!ctx) return null;
-	if (ctx.state === "suspended") {
-		void unlockGardenAudio();
-		return null;
-	}
-	return ctx;
-};
 
 /** Organic note with soft attack + natural decay (no click pops) */
 const playOrganicNote = (
@@ -298,10 +283,6 @@ const scheduleLifeBloom = (audio: AudioContext, target: ZoneTarget) => {
 
 /** 蓄力：偏电子/机械方波，音高随进度爬升 */
 export const playChargeTick = (ratio: number) => {
-	if (muted) return;
-	const audio = getRunningAudio();
-	if (!audio) return;
-
 	const r = Math.min(1, Math.max(0, ratio));
 	const now = performance.now();
 	const step = Math.floor(r * 12);
@@ -311,7 +292,12 @@ export const playChargeTick = (ratio: number) => {
 	lastTickRatio = r;
 
 	const base = 220 + r * 420;
-	playSquareBlip(audio, base, 0.055, (0.028 + r * 0.018) * 1.15, base * 1.06);
+	const gain = (0.045 + r * 0.028) * 1.15;
+	/* Must go through unlock — sync getRunningAudio() dropped ticks while still suspended */
+	void unlockGardenAudio().then((audio) => {
+		if (!audio || audio.state !== "running") return;
+		playSquareBlip(audio, base, 0.055, gain, base * 1.06);
+	});
 };
 
 /**
