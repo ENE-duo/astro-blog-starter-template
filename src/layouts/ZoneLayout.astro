@@ -1,4 +1,5 @@
 ---
+import GardenFlora from "../components/GardenFlora.astro";
 import GrowthAxis from "../components/GrowthAxis.astro";
 import FloatingDock from "../components/FloatingDock.astro";
 import BaseLayout from "./BaseLayout.astro";
@@ -52,8 +53,21 @@ const downHint =
 			<GrowthAxis mode="zone" activeZone={activeZone} />
 		</aside>
 
-		<p class="overscroll-hint overscroll-hint--top">{upHint}</p>
-		<p class="overscroll-hint overscroll-hint--bottom">{downHint}</p>
+		<p class="overscroll-hint overscroll-hint--top">
+			<span class="charge-flora" data-charge-flora="up" aria-hidden="true">
+				<GardenFlora variant={upZone === "grow" ? "grow" : upZone === "sprout" ? "sprout" : "grow"} tone="charge" />
+			</span>
+			<span class="overscroll-hint__text">{upHint}</span>
+		</p>
+		<p class="overscroll-hint overscroll-hint--bottom">
+			<span class="charge-flora" data-charge-flora="down" aria-hidden="true">
+				<GardenFlora
+					variant={downZone === "seed" ? "seed" : downZone === "root" ? "root" : "sprout"}
+					tone="charge"
+				/>
+			</span>
+			<span class="overscroll-hint__text">{downHint}</span>
+		</p>
 		<div class="charge-bar charge-bar--top" data-charge="up" aria-hidden="true">
 			<span class="charge-bar__fill"></span>
 		</div>
@@ -275,9 +289,15 @@ const downHint =
 
 	const setEdgeCharge = (dir: "up" | "down", ratio: number) => {
 		const bar = document.querySelector<HTMLElement>(`[data-charge="${dir}"]`);
-		if (!bar) return;
-		bar.style.setProperty("--charge", ratio.toFixed(4));
-		bar.classList.toggle("is-active", ratio > 0.02);
+		if (bar) {
+			bar.style.setProperty("--charge", ratio.toFixed(4));
+			bar.classList.toggle("is-active", ratio > 0.02);
+		}
+		const flora = document.querySelector<HTMLElement>(`[data-charge-flora="${dir}"]`);
+		if (flora) {
+			flora.style.setProperty("--charge", ratio.toFixed(4));
+			flora.classList.toggle("is-active", ratio > 0.02);
+		}
 	};
 
 	const publishCharge = () => {

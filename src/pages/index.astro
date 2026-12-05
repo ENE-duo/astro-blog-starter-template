@@ -1,4 +1,5 @@
 ---
+import GardenFlora from "../components/GardenFlora.astro";
 import Header from "../components/Header.astro";
 import GrowthAxis from "../components/GrowthAxis.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
@@ -14,7 +15,12 @@ const [root, sprout, grow] = ZONES;
 		data-up-url="/root/"
 		style={`--zoneAccent: #8a8a8a;`}
 	>
-		<p class="overscroll-hint overscroll-hint--top">继续向上，扎进学术根基 Root ↑</p>
+		<p class="overscroll-hint overscroll-hint--top">
+			<span class="charge-flora" data-charge-flora="up" aria-hidden="true">
+				<GardenFlora variant="root" tone="charge" />
+			</span>
+			<span class="overscroll-hint__text">继续向上，扎进学术根基 Root ↑</span>
+		</p>
 		<div class="charge-bar charge-bar--top" data-charge="up" aria-hidden="true">
 			<span class="charge-bar__fill"></span>
 		</div>
@@ -181,11 +187,16 @@ const [root, sprout, grow] = ZONES;
 	};
 
 	const setHomeChargeUi = (amount: number) => {
-		const bar = document.querySelector<HTMLElement>("[data-home-shell] [data-charge='up']");
 		const ratio = clamp01(amount / HOME_CHARGE_MAX);
+		const bar = document.querySelector<HTMLElement>("[data-home-shell] [data-charge='up']");
 		if (bar) {
 			bar.style.setProperty("--charge", ratio.toFixed(4));
 			bar.classList.toggle("is-active", ratio > 0.02);
+		}
+		const flora = document.querySelector<HTMLElement>("[data-home-shell] [data-charge-flora='up']");
+		if (flora) {
+			flora.style.setProperty("--charge", ratio.toFixed(4));
+			flora.classList.toggle("is-active", ratio > 0.02);
 		}
 		if (homeSapRaf) return;
 		homeSapRaf = window.requestAnimationFrame(() => {

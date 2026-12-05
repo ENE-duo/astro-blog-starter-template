@@ -1,4 +1,5 @@
 ---
+import GardenFlora from "./GardenFlora.astro";
 import { ZONES, ZONE_FEEDS, type ZoneSlug } from "../consts";
 
 interface Props {
@@ -10,6 +11,7 @@ const { mode = "home", activeZone } = Astro.props;
 
 const axisOrder = [...ZONES].reverse(); // Grow → Sprout → Root (top to bottom)
 const accents = Object.fromEntries(ZONES.map((z) => [z.slug, z.accent])) as Record<ZoneSlug, string>;
+const showFlora = mode === "home";
 ---
 
 <nav
@@ -46,6 +48,17 @@ const accents = Object.fromEntries(ZONES.map((z) => [z.slug, z.accent])) as Reco
 					class:list={["growth-node", `growth-node--${zone.slug}`, isActive && "is-active"]}
 					data-zone={zone.slug}
 				>
+					{
+						showFlora && (
+							<span
+								class:list={["growth-flora", `growth-flora--${zone.slug}`]}
+								style={`color: ${accents[zone.slug]}`}
+								aria-hidden="true"
+							>
+								<GardenFlora variant={zone.slug} tone="axis" />
+							</span>
+						)
+					}
 					<a
 						class="growth-node__hub"
 						href={`/${zone.slug}/`}
@@ -96,6 +109,13 @@ const accents = Object.fromEntries(ZONES.map((z) => [z.slug, z.accent])) as Reco
 	}
 
 	<a class="growth-seed" href="/" data-zone="seed" data-astro-prefetch="hover" aria-label="Seed/Home · 回到首页">
+		{
+			showFlora && (
+				<span class="growth-flora growth-flora--seed" style="color: var(--seedAccent)" aria-hidden="true">
+					<GardenFlora variant="seed" tone="axis" />
+				</span>
+			)
+		}
 		<span class="growth-seed__dot" aria-hidden="true" />
 		<span class="growth-seed__label">Seed/Home</span>
 	</a>
@@ -157,14 +177,56 @@ const accents = Object.fromEntries(ZONES.map((z) => [z.slug, z.accent])) as Reco
 		width: 100%;
 		min-width: 0;
 	}
+	.growth-flora {
+		position: absolute;
+		/* Sit left of the trunk/dot so labels stay clean */
+		left: -2.35rem;
+		z-index: 0;
+		opacity: 0.34;
+		pointer-events: none;
+		transition: opacity 0.22s ease;
+	}
+	.growth-flora--grow {
+		top: -0.65rem;
+		left: -2.2rem;
+		opacity: 0.3;
+	}
+	.growth-flora--sprout {
+		top: 50%;
+		transform: translateY(-48%);
+		opacity: 0.38;
+	}
+	.growth-flora--root {
+		top: 0.05rem;
+		opacity: 0.32;
+	}
+	.growth-flora--seed {
+		position: absolute;
+		left: -2.25rem;
+		top: 50%;
+		transform: translateY(-50%);
+		opacity: 0.38;
+	}
+	.growth-axis:has([data-zone="sprout"].is-lit) .growth-flora--sprout,
+	.growth-node--sprout.is-active .growth-flora--sprout {
+		opacity: 0.72;
+	}
+	.growth-axis:has([data-zone="sprout"].is-lit) :global(.garden-flora__leaf),
+	.growth-node--sprout.is-active :global(.garden-flora__leaf) {
+		transform: scale(1.06);
+	}
 	.growth-node__hub,
 	.growth-seed {
+		position: relative;
 		display: inline-flex;
 		align-items: center;
 		gap: var(--hub-gap);
 		height: var(--hub-h);
 		text-decoration: none;
 		transform: translateX(0);
+	}
+	.growth-seed {
+		position: relative;
 	}
 	.growth-node__hub {
 		color: #6b6b6b;

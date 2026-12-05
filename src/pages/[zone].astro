@@ -1,6 +1,7 @@
 ---
+import GardenFlora from "../components/GardenFlora.astro";
 import ZoneLayout from "../layouts/ZoneLayout.astro";
-import { ZONES } from "../consts";
+import { ZONES, type ZoneSlug } from "../consts";
 
 export function getStaticPaths() {
 	return ZONES.map((zone) => ({ params: { zone: zone.slug } }));
@@ -9,6 +10,13 @@ export function getStaticPaths() {
 const zone = ZONES.find((item) => item.slug === Astro.params.zone)!;
 const isSprout = zone.slug === "sprout";
 const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
+const floraVariant = zone.slug as ZoneSlug;
+
+const emptyCopy: Record<ZoneSlug, string> = {
+	root: "还在土里蓄力，先去 Sprout 逛逛",
+	sprout: "这里还在酝酿中，可以先去 Sprout 逛逛",
+	grow: "还在土里蓄力，先去 Sprout 逛逛",
+};
 
 const sproutSections = [
 	{ id: "chat", label: "Chatting" },
@@ -27,7 +35,12 @@ const sproutSections = [
 	<article class="zone">
 		<h1 class="zone-title" style={`color: ${zone.accent}`}>{zone.title}</h1>
 		<p class="zone-desc">{zone.blurb}</p>
-		{isSprout && <hr class="zone-rule" />}
+		<div class="zone-rule-row" aria-hidden="true">
+			<hr class="zone-rule" />
+			<div class="zone-flora-mark" style={`color: ${zone.accent}`}>
+				<GardenFlora variant={floraVariant} tone="watermark" />
+			</div>
+		</div>
 
 		{
 			isSprout ? (
@@ -293,9 +306,16 @@ const sproutSections = [
 						</div>
 					</div>
 				) : (
-					<p class="zone-empty">
-						这里还在酝酿中，可以先去<a href="/sprout/" style={`color: ${sproutAccent}`}>Sprout</a>逛逛。
-					</p>
+					<div class="zone-empty">
+						<div class="zone-empty__flora" style={`color: ${zone.accent}`}>
+							<GardenFlora variant={floraVariant} tone="glyph" />
+						</div>
+						<p class="zone-empty__text">
+							{emptyCopy[floraVariant].split("Sprout")[0]}
+							<a href="/sprout/" style={`color: ${sproutAccent}`}>Sprout</a>
+							{emptyCopy[floraVariant].split("Sprout")[1] ?? ""}
+						</p>
+					</div>
 				)
 			}
 	</article>
@@ -483,15 +503,39 @@ const sproutSections = [
 		font-size: 1em;
 		line-height: 1.75;
 	}
-	.zone-rule {
+	.zone-rule-row {
+		position: relative;
 		margin: 0 0 2.25rem;
+		min-height: 1px;
+	}
+	.zone-rule {
+		margin: 0;
 		border: 0;
 		border-top: 2.5px solid #eeeeee;
 	}
+	.zone-flora-mark {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		opacity: 0.09;
+		transform: translateY(-6%);
+		pointer-events: none;
+	}
 	.zone-empty {
-		margin: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 1rem;
+		margin: 0.35rem 0 0;
 		color: #767676;
 		font-size: 1em;
+	}
+	.zone-empty__flora {
+		opacity: 0.88;
+	}
+	.zone-empty__text {
+		margin: 0;
+		line-height: 1.7;
 	}
 	@media (max-width: 768px) {
 		.zone-title {
@@ -503,11 +547,20 @@ const sproutSections = [
 			font-size: 0.92em;
 			line-height: 1.6;
 		}
-		.zone-rule {
+		.zone-rule-row {
 			margin-bottom: 1.5rem;
 		}
+		.zone-flora-mark {
+			width: 56px;
+			opacity: 0.08;
+		}
 		.zone-empty {
+			gap: 0.75rem;
 			font-size: 0.92em;
+		}
+		.zone-empty__flora :global(.garden-flora--glyph) {
+			width: 64px;
+			height: 64px;
 		}
 	}
 	.sprout-board {
