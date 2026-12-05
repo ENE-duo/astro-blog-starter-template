@@ -71,10 +71,16 @@ export const clearGardenVtActive = () => {
 	}
 };
 
-/** Always refresh lock offset (rapid re-nav must not keep a stale Y). */
+/**
+ * Freeze viewport for VT capture.
+ * Once locked, do NOT refresh Y — under position:fixed, scrollY reads 0 and
+ * overwriting --garden-lock-top would flash the old page back to its top
+ * (Sprout bottom → Root regression).
+ */
 export const lockGardenScroll = () => {
 	if (typeof document === "undefined") return;
 	const root = document.documentElement;
+	if (root.classList.contains("is-garden-vt-lock")) return;
 	const y = window.scrollY;
 	root.style.setProperty("--garden-lock-top", `${-y}px`);
 	root.classList.add("is-garden-vt-lock");

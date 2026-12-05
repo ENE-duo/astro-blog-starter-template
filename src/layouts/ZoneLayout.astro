@@ -326,6 +326,8 @@ const downHint =
 		if (navigating || !url) return;
 		navigating = true;
 		const stayPath = location.pathname;
+		/* Lock FIRST while scrollY is still the real bottom offset */
+		lockGardenScroll();
 		if (decayTimer) window.cancelAnimationFrame(decayTimer);
 		decayTimer = 0;
 		setGardenVt(dir);
@@ -333,7 +335,6 @@ const downHint =
 		playLifeTransitionSound(targetFromUrl(url));
 		resetCharge();
 		sleepHints();
-		lockGardenScroll();
 		recoverStuckNavigation(stayPath, () => navigating, abortNavigate);
 		void Promise.resolve(navigate(url, { info: { gardenVt: dir } })).catch(abortNavigate);
 	};
