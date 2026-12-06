@@ -1,0 +1,140 @@
+---
+/**
+ * Charge-bar botanical: roots/sprout/branches break out of the edge bar while charging.
+ * Driven by lib/overscroll-botanical.ts — strokes need data-layer (1|2|3),
+ * nodes need data-node, the riso misregister copy needs data-riso.
+ * Stroke weights are px-exact: the SVG renders 1:1 with its viewBox.
+ */
+interface Props {
+	accent: string;
+	edge?: "top" | "bottom";
+}
+
+const { accent, edge = "top" } = Astro.props;
+---
+
+<svg
+	class:list={["botanical", `botanical--${edge}`]}
+	data-botanical
+	viewBox="0 0 360 168"
+	width="360"
+	height="168"
+	fill="none"
+	aria-hidden="true"
+	focusable="false"
+	style={`--botanical-accent: ${accent};`}
+>
+	<defs>
+		<radialGradient id="botanical-halo" cx="50%" cy="32%" r="62%">
+			<stop offset="0%" stop-color="#fff" stop-opacity="0.94" />
+			<stop offset="70%" stop-color="#fff" stop-opacity="0.6" />
+			<stop offset="100%" stop-color="#fff" stop-opacity="0" />
+		</radialGradient>
+	</defs>
+	<rect data-halo width="360" height="168" fill="url(#botanical-halo)" opacity="0" />
+
+	{/* Seed → Root: push up, roots answer downward (reaction force) */}
+	<g data-variant="root" visibility="hidden">
+		<use class="botanical__riso" data-riso href="#botanical-root-ink" x="3.5" y="3" />
+		<g id="botanical-root-ink" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+			<g class="botanical__l1" stroke-width="1.5">
+				<path data-layer="1" d="M180 0C180 18 177 34 179 52C181 72 186 92 183 116C181 132 178 144 179 158" />
+				<path data-layer="1" d="M180 4C171 14 160 26 151 40C143 52 139 64 137 78" />
+			</g>
+			<g class="botanical__l2" stroke-width="1">
+				<path data-layer="2" d="M178 30C190 32 200 35 210 38L228 56H262" />
+				<path data-layer="2" d="M151 40C140 43 129 45 118 46L100 64H70" />
+				<path data-layer="2" d="M182 72C193 75 201 81 207 89L227 109" />
+				<path data-layer="2" d="M137 78C130 86 122 92 112 96L96 112" />
+				<path data-layer="2" d="M185 96C176 100 168 106 162 114L146 130H120" />
+				<path data-layer="2" d="M181 124C189 128 195 134 198 142L210 154" />
+			</g>
+			<g class="botanical__l3" stroke-width="0.5">
+				<path data-layer="3" d="M178 18c-4 3-7 7-8 12" />
+				<path data-layer="3" d="M163 22c-2 5-2 9 0 13" />
+				<path data-layer="3" d="M179 44c5 2 8 6 9 11" />
+				<path data-layer="3" d="M222 50c3 4 3 9 0 12" />
+				<path data-layer="3" d="M110 54c-3 4-4 8-3 12" />
+				<path data-layer="3" d="M245 56v10" />
+				<path data-layer="3" d="M142 58c-6 1-10 4-12 8" />
+				<path data-layer="3" d="M86 64v9" />
+				<path data-layer="3" d="M200 80c6 0 10 2 13 6" />
+				<path data-layer="3" d="M184 84c-5 2-8 6-9 10" />
+				<path data-layer="3" d="M217 99c-1 6-4 9-8 11" />
+				<path data-layer="3" d="M106 102c-5 1-8 4-10 8" />
+				<path data-layer="3" d="M183 108c5 3 7 7 8 12" />
+				<path data-layer="3" d="M155 121c-1 5-4 8-8 10" />
+				<path data-layer="3" d="M134 130v9" />
+				<path data-layer="3" d="M196 137c5-1 9 0 12 3" />
+				<path data-layer="3" d="M179 140c-4 2-6 5-7 9" />
+			</g>
+		</g>
+		<g class="botanical__nodes">
+			<circle data-node class="botanical__pad" cx="262" cy="56" r="2.2" />
+			<circle data-node class="botanical__pad" cx="70" cy="64" r="2.2" />
+			<circle data-node class="botanical__via" cx="245" cy="66" r="1.1" />
+			<circle data-node class="botanical__via" cx="86" cy="73" r="1.1" />
+			<circle data-node class="botanical__pad" cx="227" cy="109" r="2.2" />
+			<circle data-node class="botanical__pad" cx="96" cy="112" r="2.2" />
+			<circle data-node class="botanical__pad" cx="120" cy="130" r="2.2" />
+			<circle data-node class="botanical__via" cx="134" cy="139" r="1.1" />
+			<circle data-node class="botanical__pad" cx="210" cy="154" r="2.2" />
+			<circle data-node class="botanical__via" cx="179" cy="158" r="1.3" />
+		</g>
+	</g>
+</svg>
+
+<style>
+	.botanical {
+		position: fixed;
+		left: 50%;
+		z-index: 49;
+		color: var(--botanical-accent);
+		overflow: visible;
+		pointer-events: none;
+		opacity: 0;
+		transform: translateX(-50%);
+		transition: opacity 0.16s ease;
+	}
+	/* Hangs just under the top hint label — the label reads as the soil line */
+	.botanical--top {
+		top: 2.45rem;
+	}
+	.botanical--bottom {
+		bottom: 7.6rem;
+		transform: translateX(-50%) scaleY(-1);
+	}
+	.botanical__l1 {
+		stroke: color-mix(in srgb, currentColor 78%, #1a1410);
+	}
+	.botanical__l3 {
+		opacity: 0.3;
+	}
+	.botanical__riso {
+		opacity: 0;
+	}
+	.botanical__pad,
+	.botanical__via {
+		opacity: 0;
+		transform-box: fill-box;
+		transform-origin: center;
+	}
+	.botanical__pad {
+		fill: #fff;
+		stroke: currentColor;
+		stroke-width: 1;
+	}
+	.botanical__via {
+		fill: currentColor;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.botanical {
+			display: none;
+		}
+	}
+	@media (max-width: 768px) {
+		.botanical {
+			display: none;
+		}
+	}
+</style>

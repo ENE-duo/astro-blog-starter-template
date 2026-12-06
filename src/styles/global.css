@@ -247,14 +247,20 @@ hr {
 .charge-flora {
 	flex: none;
 	display: block;
-	width: 28px;
-	height: 42px;
+	width: 32px;
+	height: 48px;
 	color: var(--zoneAccent, #8a8a8a);
-	opacity: 0.35;
-	transition: opacity 0.22s ease;
+	opacity: 0.28;
+	transition:
+		opacity 0.22s ease,
+		filter 0.18s ease;
 }
 .charge-flora.is-active {
-	opacity: 0.9;
+	opacity: 0.95;
+}
+.charge-flora.is-charge-bloom {
+	opacity: 1;
+	filter: brightness(1.12);
 }
 .charge-flora .garden-flora {
 	width: 100%;

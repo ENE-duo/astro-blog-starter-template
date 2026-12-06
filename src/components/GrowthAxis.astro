@@ -48,17 +48,6 @@ const showFlora = mode === "home";
 					class:list={["growth-node", `growth-node--${zone.slug}`, isActive && "is-active"]}
 					data-zone={zone.slug}
 				>
-					{
-						showFlora && (
-							<span
-								class:list={["growth-flora", `growth-flora--${zone.slug}`]}
-								style={`color: ${accents[zone.slug]}`}
-								aria-hidden="true"
-							>
-								<GardenFlora variant={zone.slug} tone="axis" />
-							</span>
-						)
-					}
 					<a
 						class="growth-node__hub"
 						href={`/${zone.slug}/`}
@@ -68,6 +57,16 @@ const showFlora = mode === "home";
 					>
 						<span class="growth-node__dot" aria-hidden="true" />
 						<span class="growth-node__label">{zone.title}</span>
+						{
+							showFlora && (
+								<span
+									class:list={["growth-flora", `growth-flora--${zone.slug}`]}
+									aria-hidden="true"
+								>
+									<GardenFlora variant={zone.slug} tone="axis" />
+								</span>
+							)
+						}
 					</a>
 
 					{mode === "home" && feeds.length > 0 && (
@@ -109,15 +108,15 @@ const showFlora = mode === "home";
 	}
 
 	<a class="growth-seed" href="/" data-zone="seed" data-astro-prefetch="hover" aria-label="Seed/Home · 回到首页">
+		<span class="growth-seed__dot" aria-hidden="true" />
+		<span class="growth-seed__label">Seed/Home</span>
 		{
 			showFlora && (
-				<span class="growth-flora growth-flora--seed" style="color: var(--seedAccent)" aria-hidden="true">
+				<span class="growth-flora growth-flora--seed" aria-hidden="true">
 					<GardenFlora variant="seed" tone="axis" />
 				</span>
 			)
 		}
-		<span class="growth-seed__dot" aria-hidden="true" />
-		<span class="growth-seed__label">Seed/Home</span>
 	</a>
 </nav>
 
@@ -170,6 +169,11 @@ const showFlora = mode === "home";
 		width: var(--trunk-w);
 		background: var(--axis-line);
 		z-index: 0;
+		transition: opacity 0.18s ease;
+	}
+	/* Charging: hide hairline trunk — sap is the visible stem */
+	.growth-axis.is-charging-up .growth-axis__trunk {
+		opacity: 0;
 	}
 	.growth-node {
 		position: relative;
@@ -177,43 +181,33 @@ const showFlora = mode === "home";
 		width: 100%;
 		min-width: 0;
 	}
+	/* Node glyphs sit to the right of each label — full zone chroma, never washed out */
 	.growth-flora {
-		position: absolute;
-		/* Sit left of the trunk/dot so labels stay clean */
-		left: -2.35rem;
-		z-index: 0;
-		opacity: 0.34;
+		position: static;
+		display: block;
+		flex: none;
+		width: 28px;
+		height: 28px;
+		opacity: 1;
 		pointer-events: none;
-		transition: opacity 0.22s ease;
 	}
 	.growth-flora--grow {
-		top: -0.65rem;
-		left: -2.2rem;
-		opacity: 0.3;
+		color: var(--growAccent);
 	}
 	.growth-flora--sprout {
-		top: 50%;
-		transform: translateY(-48%);
-		opacity: 0.38;
+		color: var(--sproutAccent);
 	}
 	.growth-flora--root {
-		top: 0.05rem;
-		opacity: 0.32;
+		color: var(--rootAccent);
 	}
 	.growth-flora--seed {
-		position: absolute;
-		left: -2.25rem;
-		top: 50%;
-		transform: translateY(-50%);
-		opacity: 0.38;
+		color: var(--seedAccent);
 	}
-	.growth-axis:has([data-zone="sprout"].is-lit) .growth-flora--sprout,
-	.growth-node--sprout.is-active .growth-flora--sprout {
-		opacity: 0.72;
-	}
-	.growth-axis:has([data-zone="sprout"].is-lit) :global(.garden-flora__leaf),
-	.growth-node--sprout.is-active :global(.garden-flora__leaf) {
-		transform: scale(1.06);
+	.growth-flora :global(.garden-flora--axis) {
+		width: 28px;
+		height: 28px;
+		color: inherit;
+		opacity: 1;
 	}
 	.growth-node__hub,
 	.growth-seed {

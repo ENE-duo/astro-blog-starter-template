@@ -1,7 +1,7 @@
 ---
-import GardenFlora from "../components/GardenFlora.astro";
 import Header from "../components/Header.astro";
 import GrowthAxis from "../components/GrowthAxis.astro";
+import OverscrollBotanical from "../components/OverscrollBotanical.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { SITE_TITLE, SITE_DESCRIPTION, ZONES } from "../consts";
 
@@ -16,14 +16,12 @@ const [root, sprout, grow] = ZONES;
 		style={`--zoneAccent: #8a8a8a;`}
 	>
 		<p class="overscroll-hint overscroll-hint--top">
-			<span class="charge-flora" data-charge-flora="up" aria-hidden="true">
-				<GardenFlora variant="root" tone="charge" />
-			</span>
 			<span class="overscroll-hint__text">继续向上，扎进学术根基 Root ↑</span>
 		</p>
 		<div class="charge-bar charge-bar--top" data-charge="up" aria-hidden="true">
 			<span class="charge-bar__fill"></span>
 		</div>
+		<OverscrollBotanical accent={root.accent} />
 
 		<Header size="home" />
 		<main class="garden">
@@ -105,6 +103,7 @@ const [root, sprout, grow] = ZONES;
 		setGardenVt,
 		unlockGardenScroll,
 	} from "../lib/garden-vt";
+	import { createBotanical, type BotanicalController } from "../lib/overscroll-botanical";
 
 	const tones = ["zone-root", "zone-sprout", "zone-grow"] as const;
 	let hideTimer = 0;
@@ -120,6 +119,7 @@ const [root, sprout, grow] = ZONES;
 	let homeNavigating = false;
 	let homeSapRaf = 0;
 	let homeTracksReady = false;
+	let botanical: BotanicalController | null = null;
 
 	const homeShell = () => document.querySelector<HTMLElement>("[data-home-shell]");
 	const homeAxis = () =>
@@ -142,7 +142,7 @@ const [root, sprout, grow] = ZONES;
 		const up = nav.querySelector<HTMLElement>("[data-sap-up]");
 		const rootDot = nav.querySelector<HTMLElement>(".growth-node--root .growth-node__dot");
 		const seedDot = nav.querySelector<HTMLElement>(".growth-seed__dot");
-		if (!up || !rootDot || !seedDot) return;
+		if (!rootDot || !seedDot) return;
 
 		const box = nav.getBoundingClientRect();
 		const mid = (el: HTMLElement) => {
@@ -151,23 +151,33 @@ const [root, sprout, grow] = ZONES;
 		};
 		const rootY = mid(rootDot);
 		const seedY = mid(seedDot);
-		up.style.top = `${rootY}px`;
-		up.style.height = `${Math.max(0, seedY - rootY)}px`;
-		up.hidden = false;
+		const span = Math.max(0, seedY - rootY);
+		if (up) {
+			up.style.top = `${rootY}px`;
+			up.style.height = `${span}px`;
+			up.hidden = false;
+		}
 	};
 
 	const syncHomeSap = (amount: number) => {
 		const nav = homeAxis();
 		const shell = homeShell();
 		if (!nav) return;
-		const ratio = easeOutCubic(clamp01(amount / HOME_CHARGE_MAX));
+		const linear = clamp01(amount / HOME_CHARGE_MAX);
+		const ratio = easeOutCubic(linear);
 		const charging = ratio > 0.03;
 		const sap = nav.querySelector<HTMLElement>(".axis-sap");
 		const upStr = ratio.toFixed(4);
+		const chargeStr = linear.toFixed(4);
 		sap?.style.setProperty("--sap-up", upStr);
+		nav.style.setProperty("--charge", chargeStr);
+
 		const seedTone = getComputedStyle(nav).getPropertyValue("--seedAccent").trim() || "#8a8a8a";
-		sap?.style.setProperty("--sap-accent", seedTone);
-		if (shell) shell.style.setProperty("--zoneAccent", seedTone);
+		const rootTone = getComputedStyle(nav).getPropertyValue("--rootAccent").trim() || seedTone;
+		const tone = charging ? rootTone : seedTone;
+		sap?.style.setProperty("--sap-accent", tone);
+		if (shell) shell.style.setProperty("--zoneAccent", tone);
+
 		nav.classList.toggle("is-charging-up", charging);
 		nav.classList.toggle("has-sap-flow", ratio > 0.04);
 
@@ -179,8 +189,10 @@ const [root, sprout, grow] = ZONES;
 		if (!charging) {
 			seed?.classList.remove("is-charge-pulse");
 			rootNode?.classList.remove("is-lit", "is-charge-pulse");
+			nav.classList.remove("is-charge-bloom");
 		}
-		if (!homeTracksReady) {
+		/* Re-measure while charging — first paint / font settle can leave SVG at 0 size */
+		if (charging || !homeTracksReady) {
 			layoutHomeSap();
 			homeTracksReady = true;
 		}
@@ -193,11 +205,7 @@ const [root, sprout, grow] = ZONES;
 			bar.style.setProperty("--charge", ratio.toFixed(4));
 			bar.classList.toggle("is-active", ratio > 0.02);
 		}
-		const flora = document.querySelector<HTMLElement>("[data-home-shell] [data-charge-flora='up']");
-		if (flora) {
-			flora.style.setProperty("--charge", ratio.toFixed(4));
-			flora.classList.toggle("is-active", ratio > 0.02);
-		}
+		botanical?.updateProgress(ratio, "root");
 		if (homeSapRaf) return;
 		homeSapRaf = window.requestAnimationFrame(() => {
 			homeSapRaf = 0;
@@ -230,6 +238,10 @@ const [root, sprout, grow] = ZONES;
 
 	const abortHomeNavigate = () => {
 		homeNavigating = false;
+		const nav = homeAxis();
+		nav?.classList.remove("is-charge-bloom", "is-charging-up");
+		nav?.style.setProperty("--charge", "0");
+		botanical?.updateProgress(0, "root");
 		unlockGardenScroll();
 		clearGardenVt();
 		clearGardenVtActive();
@@ -243,11 +255,19 @@ const [root, sprout, grow] = ZONES;
 		lockGardenScroll();
 		if (homeDecay) window.cancelAnimationFrame(homeDecay);
 		homeDecay = 0;
+		/* Hold charge UI at 100% through the swap — don't wipe with resetHomeCharge */
+		const nav = homeAxis();
+		homeCharge = 0;
+		nav?.style.setProperty("--charge", "1");
+		nav?.classList.add("is-charging-up", "is-charge-bloom", "has-sap-flow");
+		botanical?.updateProgress(1, "root");
+		const bar = document.querySelector<HTMLElement>("[data-home-shell] [data-charge='up']");
+		bar?.style.setProperty("--charge", "1");
+		bar?.classList.add("is-active");
 		setGardenVt("rail");
 		markGardenVtActive();
 		unlockGardenAudioSync();
 		playLifeTransitionSound(targetFromUrl(url));
-		resetHomeCharge();
 		recoverStuckNavigation(stayPath, () => homeNavigating, abortHomeNavigate);
 		void Promise.resolve(navigate(url, { info: { gardenVt: "rail" } })).catch(abortHomeNavigate);
 	};
@@ -272,7 +292,11 @@ const [root, sprout, grow] = ZONES;
 		homeNavigating = false;
 		window.clearTimeout(homeHintSleep);
 		resetChargeSfx();
+		botanical?.destroy();
+		const botanicalSvg = document.querySelector<SVGSVGElement>("[data-home-shell] [data-botanical]");
+		botanical = botanicalSvg ? createBotanical(botanicalSvg) : null;
 		resetHomeCharge();
+		botanical?.reset();
 		document.querySelectorAll<HTMLElement>("[data-home-shell] .overscroll-hint").forEach((el) => {
 			el.classList.remove("is-awake");
 		});
@@ -336,6 +360,10 @@ const [root, sprout, grow] = ZONES;
 
 	bindHomeOverscroll();
 	document.addEventListener("astro:page-load", bindHomeOverscroll);
+	document.addEventListener("astro:before-swap", () => {
+		botanical?.destroy();
+		botanical = null;
+	});
 	window.matchMedia("(max-width: 768px)").addEventListener("change", bindHomeOverscroll);
 
 	const light = (zone: string | null) => {
