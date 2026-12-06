@@ -1,7 +1,6 @@
 ---
 import Header from "../components/Header.astro";
 import GrowthAxis from "../components/GrowthAxis.astro";
-import OverscrollBotanical from "../components/OverscrollBotanical.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { SITE_TITLE, SITE_DESCRIPTION, ZONES } from "../consts";
 
@@ -21,8 +20,6 @@ const [root, sprout, grow] = ZONES;
 		<div class="charge-bar charge-bar--top" data-charge="up" aria-hidden="true">
 			<span class="charge-bar__fill"></span>
 		</div>
-		<OverscrollBotanical accent={root.accent} />
-
 		<Header size="home" />
 		<main class="garden">
 			<section class="garden-grid" aria-label="数字花园">
@@ -103,7 +100,7 @@ const [root, sprout, grow] = ZONES;
 		setGardenVt,
 		unlockGardenScroll,
 	} from "../lib/garden-vt";
-	import { createBotanical, type BotanicalController } from "../lib/overscroll-botanical";
+	import { createSeedSprout, type SeedSproutController } from "../lib/seed-sprout";
 
 	const tones = ["zone-root", "zone-sprout", "zone-grow"] as const;
 	let hideTimer = 0;
@@ -119,7 +116,7 @@ const [root, sprout, grow] = ZONES;
 	let homeNavigating = false;
 	let homeSapRaf = 0;
 	let homeTracksReady = false;
-	let botanical: BotanicalController | null = null;
+	let sprout: SeedSproutController | null = null;
 
 	const homeShell = () => document.querySelector<HTMLElement>("[data-home-shell]");
 	const homeAxis = () =>
@@ -205,7 +202,7 @@ const [root, sprout, grow] = ZONES;
 			bar.style.setProperty("--charge", ratio.toFixed(4));
 			bar.classList.toggle("is-active", ratio > 0.02);
 		}
-		botanical?.updateProgress(ratio, "root");
+		sprout?.updateProgress(ratio);
 		if (homeSapRaf) return;
 		homeSapRaf = window.requestAnimationFrame(() => {
 			homeSapRaf = 0;
@@ -241,7 +238,7 @@ const [root, sprout, grow] = ZONES;
 		const nav = homeAxis();
 		nav?.classList.remove("is-charge-bloom", "is-charging-up");
 		nav?.style.setProperty("--charge", "0");
-		botanical?.updateProgress(0, "root");
+		sprout?.updateProgress(0);
 		unlockGardenScroll();
 		clearGardenVt();
 		clearGardenVtActive();
@@ -260,7 +257,8 @@ const [root, sprout, grow] = ZONES;
 		homeCharge = 0;
 		nav?.style.setProperty("--charge", "1");
 		nav?.classList.add("is-charging-up", "is-charge-bloom", "has-sap-flow");
-		botanical?.updateProgress(1, "root");
+		sprout?.updateProgress(1);
+		sprout?.pop();
 		const bar = document.querySelector<HTMLElement>("[data-home-shell] [data-charge='up']");
 		bar?.style.setProperty("--charge", "1");
 		bar?.classList.add("is-active");
@@ -292,11 +290,11 @@ const [root, sprout, grow] = ZONES;
 		homeNavigating = false;
 		window.clearTimeout(homeHintSleep);
 		resetChargeSfx();
-		botanical?.destroy();
-		const botanicalSvg = document.querySelector<SVGSVGElement>("[data-home-shell] [data-botanical]");
-		botanical = botanicalSvg ? createBotanical(botanicalSvg) : null;
+		sprout?.destroy();
+		const seedHost = document.querySelector<HTMLElement>("[data-home-shell] .growth-flora--seed");
+		sprout = seedHost ? createSeedSprout(seedHost) : null;
 		resetHomeCharge();
-		botanical?.reset();
+		sprout?.reset();
 		document.querySelectorAll<HTMLElement>("[data-home-shell] .overscroll-hint").forEach((el) => {
 			el.classList.remove("is-awake");
 		});
@@ -361,8 +359,8 @@ const [root, sprout, grow] = ZONES;
 	bindHomeOverscroll();
 	document.addEventListener("astro:page-load", bindHomeOverscroll);
 	document.addEventListener("astro:before-swap", () => {
-		botanical?.destroy();
-		botanical = null;
+		sprout?.destroy();
+		sprout = null;
 	});
 	window.matchMedia("(max-width: 768px)").addEventListener("change", bindHomeOverscroll);
 

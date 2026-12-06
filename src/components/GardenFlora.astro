@@ -1,11 +1,15 @@
 ---
 /**
- * Garden botanical line-art glyphs — single stroke language, currentColor.
- * Variants: seed | root | sprout | grow
- * Tones: glyph (80) | watermark | axis | charge
+ * Garden botanical line-art glyphs — ONE drawing per concept, reused everywhere.
+ *   seed · root · sprout · grow
+ * Tones only change size/stroke:
+ *   watermark (zone header) · axis (home growth axis) · hint (zone overscroll hint)
+ * Every part is a dashable path, so the same glyph can also be drawn on by charge:
+ *   static tones pin --charge to 1; `hint` inherits --charge (0–1) from .charge-flora (set by ZoneLayout).
+ * The home seed's root/stem/leaf sprout is a separate overlay (GrowthAxis.astro + lib/seed-sprout.ts).
  */
 export type FloraVariant = "seed" | "root" | "sprout" | "grow";
-export type FloraTone = "glyph" | "watermark" | "axis" | "charge";
+export type FloraTone = "watermark" | "axis" | "hint";
 
 interface Props {
 	variant: FloraVariant;
@@ -13,260 +17,81 @@ interface Props {
 	class?: string;
 }
 
-const { variant, tone = "glyph", class: className } = Astro.props;
+type Glyph = { box: readonly [number, number]; parts: readonly string[] };
 
-const viewBox = tone === "charge" ? "0 0 32 48" : "0 0 80 80";
+/** Parts draw in order; each is its own stroke so charge can stagger them. */
+const GLYPHS: Record<FloraVariant, Glyph> = {
+	// Upright bean shell + cleft + germ notch + datum cross (the axis/hint CSS lays it on its side)
+	seed: {
+		box: [80, 80],
+		parts: [
+			"M40 16c7.5 2 13 9.5 13.5 20.5C54 48.5 48 58 40 61c-8-3-14-12.5-13.5-24.5C27 25.5 32.5 18 40 16Z",
+			"M40 22c-3.2 8-3.5 18 0 32",
+			"M37.5 19.5c1.2-2.2 3.8-2.2 5 0",
+			"M40 34v6M37 37h6",
+		],
+	},
+	// Taproot with two laterals
+	root: {
+		box: [32, 48],
+		parts: ["M16 6v10c-4 3-7 6-9 12", "M16 16c4 3 7 7 8 12", "M16 22c-2 2-4 4-4 7"],
+	},
+	// Stem with two open leaves
+	sprout: {
+		box: [32, 48],
+		parts: ["M16 42V18", "M16 30c-5-1-9 1-10 5", "M16 28c6-1 9 1 11 5"],
+	},
+	// Leaning trunk, two forks, signal tips
+	grow: {
+		box: [80, 80],
+		parts: [
+			"M28 62c2-14 6-24 14-34",
+			"M38 38c6-4 10-6 16-7",
+			"M36 44c4-2 8-2 12 1",
+			"M54 28l2.4 2.4-2.4 2.4-2.4-2.4Z",
+			"M58 25c4 1 6 4 6 8",
+			"M48 45l1.8 1.8-1.8 1.8-1.8-1.8Z",
+			"M40.8 30a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0Z",
+		],
+	},
+};
+
+/** Rendered box (px) and target on-screen stroke (px) per tone — keeps line weight equal across glyph shapes. */
+const SIZE: Record<FloraTone, number> = { watermark: 72, axis: 40, hint: 40 };
+const STROKE_PX: Record<FloraTone, number> = { watermark: 1.35, axis: 1.1, hint: 1.1 };
+/** Start offset between consecutive parts when drawn by charge. */
+const STAGGER = 0.1;
+
+const { variant, tone = "axis", class: className } = Astro.props;
+const {
+	box: [w, h],
+	parts,
+} = GLYPHS[variant];
+const strokeWidth = ((STROKE_PX[tone] * Math.max(w, h)) / SIZE[tone]).toFixed(2);
+const span = 1 - (parts.length - 1) * STAGGER;
 ---
 
 <svg
 	class:list={["garden-flora", `garden-flora--${variant}`, `garden-flora--${tone}`, className]}
-	viewBox={viewBox}
+	viewBox={`0 0 ${w} ${h}`}
 	fill="none"
+	stroke="currentColor"
+	stroke-width={strokeWidth}
+	stroke-linecap="round"
+	stroke-linejoin="round"
 	xmlns="http://www.w3.org/2000/svg"
 	aria-hidden="true"
 	focusable="false"
 >
 	{
-		/* Canonical Seed: upright bean shell + center cleft + tip notch (never a plain circle) */
-		variant === "seed" && tone !== "charge" && (
-			<g class="garden-flora__g">
-				{/* Shell — pointed crown, fuller belly, slight asymmetry */}
-				<path
-					d="M40 16c7.5 2 13 9.5 13.5 20.5C54 48.5 48 58 40 61c-8-3-14-12.5-13.5-24.5C27 25.5 32.5 18 40 16Z"
-					stroke="currentColor"
-					stroke-width="1.4"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-				/>
-				{/* Center cleft (reads as seed, not oval) */}
-				<path
-					d="M40 22c-3.2 8-3.5 18 0 32"
-					stroke="currentColor"
-					stroke-width="1.35"
-					stroke-linecap="round"
-				/>
-				{/* Germ notch at tip */}
-				<path
-					d="M37.5 19.5c1.2-2.2 3.8-2.2 5 0"
-					stroke="currentColor"
-					stroke-width="1.3"
-					stroke-linecap="round"
-				/>
-				{/* Tiny datum cross — dormant chip metaphor, keep quiet */}
-				<path
-					d="M40 34v6M37 37h6"
-					stroke="currentColor"
-					stroke-width="1.05"
-					stroke-linecap="round"
-					opacity="0.45"
-				/>
-			</g>
-		)
-	}
-
-	{
-		variant === "root" && tone !== "charge" && (
-			<g class="garden-flora__g">
-				{/* Main taproot */}
-				<path
-					d="M40 14v38"
-					stroke="currentColor"
-					stroke-width="1.35"
-					stroke-linecap="round"
-				/>
-				{/* Lateral roots → node tips */}
-				<path
-					d="M40 28c-6 4-11 7-14 14"
-					stroke="currentColor"
-					stroke-width="1.35"
-					stroke-linecap="round"
-				/>
-				<path
-					d="M40 34c6 3 11 8 13 14"
-					stroke="currentColor"
-					stroke-width="1.35"
-					stroke-linecap="round"
-				/>
-				<path
-					d="M40 42c-4 2-7 5-8 9"
-					stroke="currentColor"
-					stroke-width="1.2"
-					stroke-linecap="round"
-					opacity="0.85"
-				/>
-				{/* Neural / trace tips */}
-				<circle cx="26" cy="42" r="1.6" stroke="currentColor" stroke-width="1.2" />
-				<path
-					d="M26 42h-5m5 0v4"
-					stroke="currentColor"
-					stroke-width="1.1"
-					stroke-linecap="round"
-					opacity="0.7"
-				/>
-				<circle cx="53" cy="48" r="1.6" stroke="currentColor" stroke-width="1.2" />
-				<path
-					d="M53 48h5m-5 0v3"
-					stroke="currentColor"
-					stroke-width="1.1"
-					stroke-linecap="round"
-					opacity="0.7"
-				/>
-				<circle cx="32" cy="51" r="1.3" stroke="currentColor" stroke-width="1.1" opacity="0.8" />
-			</g>
-		)
-	}
-
-	{
-		variant === "sprout" && tone !== "charge" && (
-			<g class="garden-flora__g">
-				{/* Horizon = soil line */}
-				<path
-					d="M12 46h56"
-					stroke="currentColor"
-					stroke-width="1.2"
-					stroke-dasharray="2.2 2.8"
-					stroke-linecap="round"
-					opacity="0.55"
-				/>
-				{/* Stem through soil */}
-				<path
-					d="M40 58V28"
-					stroke="currentColor"
-					stroke-width="1.35"
-					stroke-linecap="round"
-				/>
-				{/* Leaves — slightly asymmetric */}
-				<path
-					class="garden-flora__leaf garden-flora__leaf--left"
-					d="M40 36c-7-1-13 2-15 8 6 1 12-1 15-5Z"
-					stroke="currentColor"
-					stroke-width="1.35"
-					stroke-linejoin="round"
-					stroke-linecap="round"
-				/>
-				<path
-					class="garden-flora__leaf garden-flora__leaf--right"
-					d="M40 33c8-2 14 1 16 7-7 2-12 1-16-2Z"
-					stroke="currentColor"
-					stroke-width="1.35"
-					stroke-linejoin="round"
-					stroke-linecap="round"
-				/>
-				{/* Tip bud */}
-				<path
-					d="M40 28c0-3 1.5-5 0-7"
-					stroke="currentColor"
-					stroke-width="1.2"
-					stroke-linecap="round"
-					opacity="0.85"
-				/>
-			</g>
-		)
-	}
-
-	{
-		variant === "grow" && tone !== "charge" && (
-			<g class="garden-flora__g">
-				{/* Trunk lean */}
-				<path
-					d="M28 62c2-14 6-24 14-34"
-					stroke="currentColor"
-					stroke-width="1.35"
-					stroke-linecap="round"
-				/>
-				{/* Forks */}
-				<path
-					d="M38 38c6-4 10-6 16-7"
-					stroke="currentColor"
-					stroke-width="1.35"
-					stroke-linecap="round"
-				/>
-				<path
-					d="M36 44c4-2 8-2 12 1"
-					stroke="currentColor"
-					stroke-width="1.25"
-					stroke-linecap="round"
-					opacity="0.9"
-				/>
-				{/* Signal tips — diamond + arc */}
-				<path
-					d="M54 28l2.4 2.4-2.4 2.4-2.4-2.4Z"
-					stroke="currentColor"
-					stroke-width="1.2"
-					stroke-linejoin="round"
-				/>
-				<path
-					d="M58 25c4 1 6 4 6 8"
-					stroke="currentColor"
-					stroke-width="1.15"
-					stroke-linecap="round"
-					opacity="0.75"
-				/>
-				<path
-					d="M48 45l1.8 1.8-1.8 1.8-1.8-1.8Z"
-					stroke="currentColor"
-					stroke-width="1.15"
-					stroke-linejoin="round"
-					opacity="0.85"
-				/>
-				<circle cx="42" cy="30" r="1.2" stroke="currentColor" stroke-width="1.1" opacity="0.7" />
-			</g>
-		)
-	}
-
-	{
-		/* Charge paths — single drawable stroke for dashoffset */
-		tone === "charge" && variant === "root" && (
+		parts.map((d, i) => (
 			<path
-				class="garden-flora__stroke"
-				d="M16 6v10c-4 3-7 6-9 12m9-12c4 3 7 7 8 12m-8-6c-2 2-4 4-4 7"
-				stroke="currentColor"
-				stroke-width="1.35"
-				stroke-linecap="round"
-				stroke-linejoin="round"
+				class="garden-flora__part"
+				d={d}
 				pathLength="1"
+				style={`--a:${(i * STAGGER).toFixed(2)};--w:${span.toFixed(2)}`}
 			/>
-		)
-	}
-	{
-		tone === "charge" && variant === "sprout" && (
-			<path
-				class="garden-flora__stroke"
-				d="M16 42V18m0 12c-5-1-9 1-10 5m10-7c6-1 9 1 11 5"
-				stroke="currentColor"
-				stroke-width="1.35"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				pathLength="1"
-			/>
-		)
-	}
-	{
-		tone === "charge" && variant === "grow" && (
-			<path
-				class="garden-flora__stroke"
-				d="M10 40c2-10 5-18 12-26m-4 14c5-3 9-5 14-5"
-				stroke="currentColor"
-				stroke-width="1.35"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				pathLength="1"
-			/>
-		)
-	}
-	{
-		/* Same seed language as glyph — outline then cleft, one dashable stroke */
-		tone === "charge" && variant === "seed" && (
-			<path
-				class="garden-flora__stroke"
-				d="M16 6c5.2 1.4 9 6.6 9.4 14.2C25.8 28.5 21.5 35.5 16 37.5c-5.5-2-9.8-9-9.4-17.3C7 12.6 10.8 7.4 16 6M16 11c-2.2 5.5-2.4 12.5 0 22"
-				stroke="currentColor"
-				stroke-width="1.45"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				pathLength="1"
-			/>
-		)
+		))
 	}
 </svg>
 
@@ -277,38 +102,40 @@ const viewBox = tone === "charge" ? "0 0 32 48" : "0 0 80 80";
 		color: inherit;
 		pointer-events: none;
 	}
-	.garden-flora--glyph {
-		width: 80px;
-		height: 80px;
+	/* Static tones are always fully drawn; `hint` keeps the inherited --charge */
+	.garden-flora--watermark,
+	.garden-flora--axis {
+		--charge: 1;
 	}
 	.garden-flora--watermark {
 		width: 72px;
 		height: 72px;
 	}
 	.garden-flora--axis {
-		width: 36px;
-		height: 36px;
+		width: 40px;
+		height: 40px;
 	}
-	.garden-flora--charge {
-		width: 28px;
-		height: 42px;
+	.garden-flora--hint {
+		width: 40px;
+		height: 40px;
 	}
-	.garden-flora__leaf {
-		transform-box: fill-box;
-		transform-origin: right center;
-		transition: transform 0.2s ease;
-	}
-	.garden-flora__leaf--right {
-		transform-origin: left center;
-	}
-	.garden-flora__stroke {
-		stroke-dasharray: 1;
-		stroke-dashoffset: calc(1 - var(--charge, 0));
+	/* Dash 1, gap 2: hidden state leaves no round-cap dot at either end of the path */
+	.garden-flora__part {
+		stroke-dasharray: 1 2;
+		stroke-dashoffset: clamp(0, calc(1 - (var(--charge, 0) - var(--a)) / var(--w)), 1);
 		transition: stroke-dashoffset 0.12s cubic-bezier(0.34, 1.4, 0.64, 1);
 	}
-	@media (prefers-reduced-motion: reduce) {
-		.garden-flora__leaf,
-		.garden-flora__stroke {
+	/* The seed lies on its side, resting on the soil; swell/tremble come from lib/seed-sprout.ts (axis only) */
+	.garden-flora--seed.garden-flora--axis,
+	.garden-flora--seed.garden-flora--hint {
+		transform: rotate(calc(90deg + var(--seed-tremble, 0deg))) scale(1, var(--seed-swell, 1));
+	}
+	@media (max-width: 768px), (prefers-reduced-motion: reduce) {
+		.garden-flora--seed.garden-flora--axis,
+		.garden-flora--seed.garden-flora--hint {
+			transform: rotate(90deg);
+		}
+		.garden-flora__part {
 			transition: none;
 		}
 	}
