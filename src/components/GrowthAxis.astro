@@ -290,10 +290,14 @@ const showFlora = mode === "home";
 		text-decoration: none;
 		transform: translateX(0);
 	}
+	/* Seed is the fourth node: it shares every node rule below and only brings its own accent.
+	   Home is the seed's page, so there it holds the active state. */
 	.growth-seed {
-		position: relative;
+		--node-accent: var(--seedAccent, #8a8a8a);
+		z-index: 1;
 	}
-	.growth-node__hub {
+	.growth-node__hub,
+	.growth-seed {
 		color: #6b6b6b;
 		transition:
 			color 0.22s ease,
@@ -308,7 +312,8 @@ const showFlora = mode === "home";
 		height: var(--dot-size);
 		border-radius: 50%;
 	}
-	.growth-node__dot {
+	.growth-node__dot,
+	.growth-seed__dot {
 		border: 1.5px solid #c8c8c8;
 		background: #fff;
 		transition:
@@ -349,23 +354,32 @@ const showFlora = mode === "home";
 	.growth-node__hub:hover,
 	.growth-node__hub:focus-visible,
 	.growth-node.is-lit .growth-node__hub,
-	.growth-node.is-active .growth-node__hub {
+	.growth-node.is-active .growth-node__hub,
+	.growth-seed:hover,
+	.growth-seed:focus-visible,
+	.growth-seed.is-lit,
+	.growth-axis.is-home .growth-seed {
 		color: var(--node-accent);
 	}
 	/* Text-only hover motion — dots stay put */
 	.growth-node__hub:hover .growth-node__label,
 	.growth-node__hub:focus-visible .growth-node__label,
-	.growth-node.is-lit .growth-node__label {
+	.growth-node.is-lit .growth-node__label,
+	.growth-seed:hover .growth-seed__label,
+	.growth-seed:focus-visible .growth-seed__label,
+	.growth-seed.is-lit .growth-seed__label {
 		transform: translateX(3px);
 		letter-spacing: 0.05em;
 		text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
 		filter: brightness(1.04);
 	}
-	.growth-node__hub:active .growth-node__label {
+	.growth-node__hub:active .growth-node__label,
+	.growth-seed:active .growth-seed__label {
 		transform: translateX(1px);
 		filter: brightness(0.97);
 	}
-	.growth-node.is-active .growth-node__label {
+	.growth-node.is-active .growth-node__label,
+	.growth-axis.is-home .growth-seed__label {
 		text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
 	}
 	/* Fill + soft ring only — node stays put (no translate / scale) */
@@ -373,17 +387,23 @@ const showFlora = mode === "home";
 	.growth-node.is-active .growth-node__dot,
 	.growth-node__hub:hover .growth-node__dot,
 	.growth-node__hub:focus-visible .growth-node__dot,
-	.growth-node__hub:active .growth-node__dot {
+	.growth-node__hub:active .growth-node__dot,
+	.growth-seed:hover .growth-seed__dot,
+	.growth-seed:focus-visible .growth-seed__dot,
+	.growth-seed:active .growth-seed__dot,
+	.growth-seed.is-lit .growth-seed__dot {
 		border-color: var(--node-accent);
 		background: var(--node-accent);
 		box-shadow:
 			0 0 0 3px color-mix(in srgb, var(--node-accent) 22%, transparent),
 			0 0 10px color-mix(in srgb, var(--node-accent) 28%, transparent);
 	}
-	.growth-node__hub:active .growth-node__dot {
+	.growth-node__hub:active .growth-node__dot,
+	.growth-seed:active .growth-seed__dot {
 		box-shadow: 0 0 0 2px color-mix(in srgb, var(--node-accent) 28%, transparent);
 	}
-	.growth-node__hub:focus-visible {
+	.growth-node__hub:focus-visible,
+	.growth-seed:focus-visible {
 		outline: 2px solid var(--node-accent);
 		outline-offset: 4px;
 		border-radius: 2px;
@@ -500,47 +520,6 @@ const showFlora = mode === "home";
 	.growth-leaf__link:focus-visible {
 		outline: 2px solid var(--node-accent);
 		outline-offset: 2px;
-	}
-	.growth-seed {
-		position: relative;
-		z-index: 1;
-		color: var(--seedAccent, #8a8a8a);
-		transition: color 0.22s ease;
-	}
-	.growth-seed__dot {
-		border: 1.5px solid currentColor;
-		background: currentColor;
-		transition:
-			box-shadow 0.2s ease,
-			border-color 0.2s ease,
-			background-color 0.2s ease;
-	}
-	.growth-seed:hover,
-	.growth-seed:focus-visible,
-	.growth-seed.is-lit {
-		color: #6e6e6e;
-	}
-	.growth-seed:hover .growth-seed__label,
-	.growth-seed:focus-visible .growth-seed__label,
-	.growth-seed.is-lit .growth-seed__label {
-		transform: translateX(3px);
-		letter-spacing: 0.05em;
-		text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
-		filter: brightness(1.04);
-	}
-	.growth-seed:active .growth-seed__label {
-		transform: translateX(1px);
-		filter: brightness(0.97);
-	}
-	.growth-seed:hover .growth-seed__dot,
-	.growth-seed:focus-visible .growth-seed__dot,
-	.growth-seed.is-lit .growth-seed__dot {
-		box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 18%, transparent);
-	}
-	.growth-seed:focus-visible {
-		outline: 2px solid currentColor;
-		outline-offset: 4px;
-		border-radius: 2px;
 	}
 	@keyframes leaf-marquee-loop {
 		from {
@@ -833,7 +812,8 @@ const showFlora = mode === "home";
 	.growth-axis.is-zone .growth-node.is-active .growth-node__hub {
 		color: var(--node-accent);
 	}
-	.growth-axis.is-zone .growth-node.is-active .growth-node__dot {
+	.growth-axis.is-zone .growth-node.is-active .growth-node__dot,
+	.growth-axis.is-home .growth-seed__dot {
 		border-color: var(--node-accent);
 		background: var(--node-accent);
 		box-shadow: 0 0 0 3px color-mix(in srgb, var(--node-accent) 18%, transparent);
@@ -849,6 +829,146 @@ const showFlora = mode === "home";
 			--hub-h: 1.05rem;
 			--zone-stack-h: calc(4 * var(--hub-h) + 3 * 1.25rem);
 			height: calc(var(--zone-stack-h) * 1.85);
+		}
+	}
+
+	/* —— Physical feedback: a plant answers touch — wind, water, soil, vine —— */
+	/* Water: hover drops a ripple from the node; the active zone node keeps a slow heartbeat */
+	.growth-node__dot,
+	.growth-seed__dot {
+		position: relative;
+	}
+	.growth-node__dot::after,
+	.growth-seed__dot::after {
+		content: "";
+		position: absolute;
+		inset: -1.5px;
+		border: 1.5px solid var(--node-accent, currentColor);
+		border-radius: 50%;
+		opacity: 0;
+		pointer-events: none;
+	}
+	.growth-node__hub:hover .growth-node__dot::after,
+	.growth-node__hub:focus-visible .growth-node__dot::after,
+	.growth-seed:hover .growth-seed__dot::after,
+	.growth-seed:focus-visible .growth-seed__dot::after {
+		animation: dot-ripple 0.9s cubic-bezier(0.2, 0.7, 0.3, 1);
+	}
+	.growth-axis.is-zone .growth-node.is-active .growth-node__dot::after,
+	.growth-axis.is-home .growth-seed__dot::after {
+		animation: dot-ripple 2.8s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+	}
+	/* A view transition snapshots the nav at its box edge, which cuts a wider ripple in half mid-flight */
+	:global(html[data-astro-transition]) .growth-node__dot::after,
+	:global(html[data-astro-transition]) .growth-seed__dot::after {
+		animation: none !important;
+	}
+	@keyframes dot-ripple {
+		from {
+			opacity: 0.7;
+			transform: scale(1);
+		}
+		to {
+			opacity: 0;
+			transform: scale(3.2);
+		}
+	}
+	/* Soil: pressing a dot squeezes it, release springs back */
+	.growth-node__dot,
+	.growth-seed__dot {
+		transition-timing-function: cubic-bezier(0.34, 1.8, 0.64, 1);
+	}
+	.growth-node__hub:active .growth-node__dot,
+	.growth-seed:active .growth-seed__dot {
+		transform: scale(0.72);
+		transition-duration: 0.08s;
+	}
+	/* Wind: hovering a glyph sways it from its base; the others hold back to let it stand out */
+	.growth-flora {
+		transition: opacity 0.3s ease;
+	}
+	.growth-flora :global(.garden-flora--axis) {
+		transform-origin: 50% 92%;
+		transition: scale 0.45s cubic-bezier(0.34, 1.8, 0.64, 1);
+	}
+	.growth-node__hub:hover .growth-flora :global(.garden-flora--axis),
+	.growth-node__hub:focus-visible .growth-flora :global(.garden-flora--axis) {
+		animation: flora-sway 1.1s ease-in-out;
+	}
+	.growth-node__hub:active .growth-flora :global(.garden-flora--axis) {
+		scale: 1.08 0.86;
+		transition-duration: 0.08s;
+	}
+	/* The seed lies on its side (rotate 90deg needs a centred origin): it rocks like a bean instead of swaying */
+	.growth-flora--seed :global(.garden-flora--axis) {
+		transform-origin: 50% 50%;
+	}
+	.growth-seed:hover .growth-flora--seed :global(.garden-flora--axis),
+	.growth-seed:focus-visible .growth-flora--seed :global(.garden-flora--axis) {
+		animation: flora-sway 0.9s ease-in-out;
+	}
+	.growth-axis.is-home:has(.growth-node:hover) .growth-node:not(:hover) .growth-flora {
+		opacity: 0.45;
+	}
+	@keyframes flora-sway {
+		0%,
+		100% {
+			rotate: 0deg;
+		}
+		22% {
+			rotate: -6deg;
+		}
+		48% {
+			rotate: 4.5deg;
+		}
+		72% {
+			rotate: -2deg;
+		}
+	}
+	/* Vine: a hovered leaf link grows its rail out from the trunk and leans in */
+	.growth-leaf__link {
+		transition:
+			color 0.2s ease,
+			background-color 0.2s ease,
+			box-shadow 0.2s ease,
+			transform 0.35s cubic-bezier(0.34, 1.8, 0.64, 1);
+	}
+	.growth-leaf__link:hover:not(.is-empty),
+	.growth-leaf__link:focus-visible:not(.is-empty) {
+		transform: translateX(5px);
+	}
+	.growth-leaf__link:hover:not(.is-empty) .growth-leaf__rail,
+	.growth-leaf__link:focus-visible:not(.is-empty) .growth-leaf__rail {
+		height: 3px;
+		transform-origin: left center;
+		animation: vine-grow 0.7s cubic-bezier(0.34, 1.5, 0.64, 1) both;
+	}
+	/* Grows past full length, then settles — reads as a shoot pushing out */
+	@keyframes vine-grow {
+		0% {
+			transform: translateY(-1px) scaleX(0);
+		}
+		70% {
+			transform: translateY(-1px) scaleX(1.25);
+		}
+		100% {
+			transform: translateY(-1px) scaleX(1);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.growth-node__dot::after,
+		.growth-seed__dot::after,
+		.growth-flora :global(.garden-flora--axis),
+		.growth-leaf__rail {
+			animation: none !important;
+		}
+		.growth-node__hub:active .growth-node__dot,
+		.growth-seed:active .growth-seed__dot,
+		.growth-node__hub:active .growth-flora :global(.garden-flora--axis),
+		.growth-leaf__link:hover:not(.is-empty),
+		.growth-leaf__link:focus-visible:not(.is-empty) {
+			transform: none;
+			scale: none;
 		}
 	}
 </style>

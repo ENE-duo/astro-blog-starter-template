@@ -1,10 +1,12 @@
 ---
 /**
- * Garden botanical line-art glyphs — ONE drawing per concept, reused everywhere.
- *   seed · root · sprout · grow
+ * Garden botanical glyphs — ONE drawing per concept, reused everywhere.
+ *   seed · root (盘根) · sprout (幼树) · grow (繁茂大树)
+ * One visual language, taken from the seed: a single even line weight, no fills, soft egg/leaf
+ * outlines with one inner vein, and the small "+" datum mark.
  * Tones only change size/stroke:
  *   watermark (zone header) · axis (home growth axis) · hint (zone overscroll hint)
- * Every part is a dashable path, so the same glyph can also be drawn on by charge:
+ * Every part is a dashable path, so the same glyph can be drawn on by charge:
  *   static tones pin --charge to 1; `hint` inherits --charge (0–1) from .charge-flora (set by ZoneLayout).
  * The home seed's root/stem/leaf sprout is a separate overlay (GrowthAxis.astro + lib/seed-sprout.ts).
  */
@@ -17,63 +19,59 @@ interface Props {
 	class?: string;
 }
 
-type Glyph = { box: readonly [number, number]; parts: readonly string[] };
+/** All glyphs share an 80×80 box and are drawn in order when charged. */
+const GLYPHS: Record<FloraVariant, readonly string[]> = {
+	// Upright bean shell + cleft + germ notch + datum cross (axis/hint CSS lays it on its side)
+	seed: [
+		"M40 16c7.5 2 13 9.5 13.5 20.5C54 48.5 48 58 40 61c-8-3-14-12.5-13.5-24.5C27 25.5 32.5 18 40 16Z",
+		"M40 22c-3.2 8-3.5 18 0 32",
+		"M37.5 19.5c1.2-2.2 3.8-2.2 5 0",
+		"M40 34v6M37 37h6",
+	],
+	// 盘根: a flared trunk base over the soil line, its roots hanging as a mirrored crown around a wavering taproot
+	root: [
+		"M37 12C37 20 36 25 31 30M43 12C43 20 44 25 49 30",
+		"M16 30H31M49 30H64",
+		"M31 30C25 34 22 40 22 46C22 52 24 57 28 61",
+		"M49 30C55 34 58 40 58 46C58 52 56 57 52 60",
+		"M40 31C41 40 39 50 41 58C42 62 40 66 40 70",
+		"M40 40C35 44 32 49 32 55",
+		"M41 46C45 49 48 53 48 59",
+	],	// 幼树: S-curved sapling, two veined leaves, germ notch on the tip
+	sprout: [
+		"M28 68H52",
+		"M40 68C38 58 42 50 40 30",
+		"M40.5 54C30 55 21 49 19 38C30 37 39.5 43 40.5 54Z",
+		"M38.5 52C32 49 26 45 22 40",
+		"M40 42C41 31 48 24 60 23C60 34 52 41 40 42Z",
+		"M41.5 41C47 35 52 30 57 26",
+		"M37.5 28c1.2-2.2 3.8-2.2 5 0",
+	],
+	// 繁茂大树: forked trunk seen through a cloud crown, two "+" motes rising (grow wildly)
+	grow: [
+		"M30 66H50",
+		"M40 66C40 60 39 56 40 50",
+		"M40 52C36 49 32 46 29 41M40 52C44 49 48 46 51 40M40 50C40 44 41 38 40 32",
+		"M22 40C14 38 13 26 22 23C23 13 36 8 44 13C54 10 63 19 60 29C65 38 56 46 47 43C41 47 31 46 27 42C25 42 23 41 22 40Z",
+		"M16 6v6M13 9h6",
+		"M66 3v6M63 6h6",
+	],};
 
-/** Parts draw in order; each is its own stroke so charge can stagger them. */
-const GLYPHS: Record<FloraVariant, Glyph> = {
-	// Upright bean shell + cleft + germ notch + datum cross (the axis/hint CSS lays it on its side)
-	seed: {
-		box: [80, 80],
-		parts: [
-			"M40 16c7.5 2 13 9.5 13.5 20.5C54 48.5 48 58 40 61c-8-3-14-12.5-13.5-24.5C27 25.5 32.5 18 40 16Z",
-			"M40 22c-3.2 8-3.5 18 0 32",
-			"M37.5 19.5c1.2-2.2 3.8-2.2 5 0",
-			"M40 34v6M37 37h6",
-		],
-	},
-	// Taproot with two laterals
-	root: {
-		box: [32, 48],
-		parts: ["M16 6v10c-4 3-7 6-9 12", "M16 16c4 3 7 7 8 12", "M16 22c-2 2-4 4-4 7"],
-	},
-	// Stem with two open leaves
-	sprout: {
-		box: [32, 48],
-		parts: ["M16 42V18", "M16 30c-5-1-9 1-10 5", "M16 28c6-1 9 1 11 5"],
-	},
-	// Leaning trunk, two forks, signal tips
-	grow: {
-		box: [80, 80],
-		parts: [
-			"M28 62c2-14 6-24 14-34",
-			"M38 38c6-4 10-6 16-7",
-			"M36 44c4-2 8-2 12 1",
-			"M54 28l2.4 2.4-2.4 2.4-2.4-2.4Z",
-			"M58 25c4 1 6 4 6 8",
-			"M48 45l1.8 1.8-1.8 1.8-1.8-1.8Z",
-			"M40.8 30a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0Z",
-		],
-	},
-};
-
-/** Rendered box (px) and target on-screen stroke (px) per tone — keeps line weight equal across glyph shapes. */
+/** Rendered box (px) and target stroke (px) per tone — keeps line weight equal across glyphs. */
 const SIZE: Record<FloraTone, number> = { watermark: 72, axis: 40, hint: 40 };
 const STROKE_PX: Record<FloraTone, number> = { watermark: 1.35, axis: 1.1, hint: 1.1 };
-/** Start offset between consecutive parts when drawn by charge. */
-const STAGGER = 0.1;
 
 const { variant, tone = "axis", class: className } = Astro.props;
-const {
-	box: [w, h],
-	parts,
-} = GLYPHS[variant];
-const strokeWidth = ((STROKE_PX[tone] * Math.max(w, h)) / SIZE[tone]).toFixed(2);
-const span = 1 - (parts.length - 1) * STAGGER;
+const parts = GLYPHS[variant];
+const strokeWidth = ((STROKE_PX[tone] * 80) / SIZE[tone]).toFixed(2);
+/** Charge draw-on: later parts start later; the last always finishes at full charge. */
+const stagger = parts.length > 1 ? Math.min(0.1, 0.6 / (parts.length - 1)) : 0;
+const span = 1 - (parts.length - 1) * stagger;
 ---
 
 <svg
 	class:list={["garden-flora", `garden-flora--${variant}`, `garden-flora--${tone}`, className]}
-	viewBox={`0 0 ${w} ${h}`}
+	viewBox="0 0 80 80"
 	fill="none"
 	stroke="currentColor"
 	stroke-width={strokeWidth}
@@ -89,7 +87,7 @@ const span = 1 - (parts.length - 1) * STAGGER;
 				class="garden-flora__part"
 				d={d}
 				pathLength="1"
-				style={`--a:${(i * STAGGER).toFixed(2)};--w:${span.toFixed(2)}`}
+				style={`--a:${(i * stagger).toFixed(3)};--w:${span.toFixed(3)}`}
 			/>
 		))
 	}

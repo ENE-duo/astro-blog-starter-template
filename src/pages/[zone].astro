@@ -644,33 +644,45 @@ const sproutSections = [
 	.chat-note .chat-update__action {
 		margin-bottom: 0.85em;
 	}
-	.chat-note a.chat-action {
+	/* Action links: the underline is its own transformed layer — animating text-underline-offset / filter
+	   repainted the glyphs every frame and stuttered; transform runs on the compositor. */
+	.chat-note a:is(.chat-action, .work-demo-link) {
+		position: relative;
 		display: inline-block;
 		color: var(--sprout);
 		font-weight: 400;
-		text-decoration: underline;
-		text-decoration-skip-ink: none;
-		text-underline-offset: 0.35em;
-		text-decoration-thickness: 2px;
-		overflow-wrap: normal;
-		word-break: normal;
-		transition:
-			text-underline-offset 0.2s ease,
-			filter 0.2s ease;
+		text-decoration: none;
+		white-space: nowrap;
 	}
-	.chat-note a.chat-action:hover,
-	.chat-note a.chat-action:focus-visible {
-		text-underline-offset: 0.5em;
-		filter: brightness(1.08);
+	.chat-note a:is(.chat-action, .work-demo-link)::after {
+		content: "";
+		position: absolute;
+		inset: auto 0 0.18em;
+		height: 2px;
+		background: currentColor;
+		transition: transform 0.28s cubic-bezier(0.34, 1.5, 0.64, 1);
+	}
+	/* Cancel the generic `.chat-note a:hover` dimming — it would flash the whole link lighter */
+	.chat-note a:is(.chat-action, .work-demo-link):hover {
 		opacity: 1;
 	}
-	.chat-note a.chat-action:active {
-		filter: brightness(0.96);
+	.chat-note a:is(.chat-action, .work-demo-link):hover::after,
+	.chat-note a:is(.chat-action, .work-demo-link):focus-visible::after {
+		transform: translateY(0.16em);
 	}
-	.chat-note a.chat-action:focus-visible {
+	.chat-note a:is(.chat-action, .work-demo-link):active::after {
+		transform: translateY(0.04em);
+		transition-duration: 0.08s;
+	}
+	.chat-note a:is(.chat-action, .work-demo-link):focus-visible {
 		outline: 2px solid currentColor;
 		outline-offset: 4px;
 		border-radius: 2px;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.chat-note a:is(.chat-action, .work-demo-link)::after {
+			transition: none;
+		}
 	}
 	.chat-note {
 		color: #2f3030;
@@ -797,44 +809,6 @@ const sproutSections = [
 		font-style: italic;
 		color: #2f3030;
 	}
-	.chat-note a.work-demo-link {
-		display: inline-block;
-		color: var(--sprout);
-		font-weight: 400;
-		text-decoration: underline;
-		text-decoration-skip-ink: none;
-		text-underline-offset: 0.35em;
-		text-decoration-thickness: 2px;
-		overflow-wrap: normal;
-		word-break: normal;
-		transition:
-			text-underline-offset 0.2s ease,
-			filter 0.2s ease;
-	}
-	.chat-note a.work-demo-link:hover,
-	.chat-note a.work-demo-link:focus-visible {
-		text-underline-offset: 0.5em;
-		filter: brightness(1.08);
-		opacity: 1;
-	}
-	.chat-note a.work-demo-link:active {
-		filter: brightness(0.96);
-	}
-	.chat-note a.work-demo-link:focus-visible {
-		outline: 2px solid currentColor;
-		outline-offset: 4px;
-		border-radius: 2px;
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.chat-note a.work-demo-link {
-			transition: none;
-		}
-		.chat-note a.work-demo-link:hover,
-		.chat-note a.work-demo-link:focus-visible,
-		.chat-note a.work-demo-link:active {
-			filter: none;
-		}
-	}
 	.chat-note p {
 		margin: 0 0 1.5em;
 	}
@@ -862,16 +836,6 @@ const sproutSections = [
 	.chat-pics--hilda {
 		grid-template-columns: 1fr 1fr;
 		width: min(100%, 42rem);
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.chat-note a.chat-action {
-			transition: none;
-		}
-		.chat-note a.chat-action:hover,
-		.chat-note a.chat-action:focus-visible,
-		.chat-note a.chat-action:active {
-			filter: none;
-		}
 	}
 	.chat-pics img {
 		display: block;

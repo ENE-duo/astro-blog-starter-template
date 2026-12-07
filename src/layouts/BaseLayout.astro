@@ -139,13 +139,16 @@ const { title, description, image } = Astro.props;
 				animation-duration: var(--garden-rail);
 				animation-timing-function: var(--garden-ease);
 				z-index: 8;
+				/* Node halos/ripples spill past the nav box: clip with a margin, not at the box edge */
 				overflow: clip;
+				overflow-clip-margin: 24px;
 			}
 			::view-transition-old(growth-axis),
 			::view-transition-new(growth-axis) {
 				mix-blend-mode: normal;
 				height: 100%;
 				overflow: clip;
+				overflow-clip-margin: 24px;
 				backface-visibility: hidden;
 				transform: translateZ(0);
 			}
