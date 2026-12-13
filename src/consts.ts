@@ -39,7 +39,14 @@ export type ZoneFeedItem = {
 
 /** Latest 1–2 leaf updates hanging off each growth-tree node on the home page. */
 export const ZONE_FEEDS: Record<ZoneSlug, ReadonlyArray<ZoneFeedItem>> = {
-	grow: [{ title: "酝酿中…", href: "/grow/", empty: true }],
+	grow: [
+		{
+			date: "2026.12",
+			title: "microduckmini 机器鸭 姿态不稳定问题",
+			body: "刚站直时膝盖目标突然跳变，不是角度没给够。",
+			href: "/grow/microduck-fall-recovery/",
+		},
+	],
 	sprout: [
 		{
 			date: "2026.11",
@@ -54,5 +61,11 @@ export const ZONE_FEEDS: Record<ZoneSlug, ReadonlyArray<ZoneFeedItem>> = {
 			href: "/sprout/?section=work",
 		},
 	],
-	root: [{ title: "酝酿中…", href: "/root/", empty: true }],
+	root: [
+		{
+			title: "滤波笔记：低通与高通",
+			body: "低通留下慢变化，高通留下快变化。",
+			href: "/root/lowpass-highpass/",
+		},
+	],
 };

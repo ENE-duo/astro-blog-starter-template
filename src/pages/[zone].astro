@@ -9,6 +9,26 @@ export function getStaticPaths() {
 
 const zone = ZONES.find((item) => item.slug === Astro.params.zone)!;
 const isSprout = zone.slug === "sprout";
+const isGrow = zone.slug === "grow";
+const isRoot = zone.slug === "root";
+
+const rootNotes = [
+	{
+		title: "滤波笔记：低通与高通",
+		summary: "低通留下慢变化，高通留下快变化。",
+		href: "/root/lowpass-highpass/",
+	},
+];
+
+const growNotes = [
+	{
+		date: "2026.12.12",
+		datetime: "2026-12-12",
+		title: "microduckmini 机器鸭 姿态不稳定问题",
+		summary: "刚站直时膝盖目标突然跳变，不是角度没给够。",
+		href: "/grow/microduck-fall-recovery/",
+	},
+];
 const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 const floraVariant = zone.slug as ZoneSlug;
 
@@ -304,6 +324,38 @@ const sproutSections = [
 								</section>
 							</div>
 						</div>
+					</div>
+				) : isRoot ? (
+					<div class="root-list">
+						{rootNotes.map((note) => (
+							<article class="root-entry">
+								<header class="root-entry__head">
+									<span class="root-entry__dot" aria-hidden="true" />
+									<h2 class="root-entry__title">
+										<a href={note.href}>{note.title}</a>
+									</h2>
+								</header>
+								<p class="root-entry__summary">{note.summary}</p>
+							</article>
+						))}
+					</div>
+				) : isGrow ? (
+					<div class="grow-list">
+						{growNotes.map((note) => (
+							<article class="grow-entry">
+								<header class="grow-entry__head">
+									<span class="grow-entry__dot" aria-hidden="true" />
+									<h2 class="grow-entry__title">
+										<a href={note.href}>{note.title}</a>
+									</h2>
+									<time class="grow-entry__date" datetime={note.datetime}>{note.date}</time>
+								</header>
+								<p class="grow-entry__summary">{note.summary}</p>
+								<video class="grow-entry__video" controls playsinline preload="metadata" poster="/videos/grow/microduck-fall-poster.jpg">
+									<source src="/videos/grow/microduck-fall.mp4" type="video/mp4" />
+								</video>
+							</article>
+						))}
 					</div>
 				) : (
 					<div class="zone-empty">
@@ -986,5 +1038,125 @@ const sproutSections = [
 		.vx-card {
 			transition: none;
 		}
+	}
+	/* Grow note list */
+	.grow-list {
+		--grow: var(--zoneAccent);
+		margin-top: 0.35rem;
+	}
+	.grow-entry {
+		color: #2f3030;
+		font-size: 1em;
+		line-height: 1.75;
+	}
+	.grow-entry + .grow-entry {
+		margin-top: 1.8em;
+		padding-top: 1.6em;
+		border-top: 1px dashed #e6e6e6;
+	}
+	.grow-entry__head {
+		display: flex;
+		align-items: baseline;
+		gap: 0.55rem;
+	}
+	.grow-entry__dot {
+		display: inline-block;
+		width: 0.42rem;
+		height: 0.42rem;
+		border-radius: 50%;
+		background: var(--grow);
+		flex: none;
+		align-self: center;
+	}
+	.grow-entry__title {
+		margin: 0;
+		font-size: 1em;
+		font-weight: 700;
+		line-height: 1.75;
+	}
+	.grow-entry__title a {
+		color: inherit;
+		text-decoration: none;
+	}
+	.grow-entry__title a:hover,
+	.grow-entry__title a:focus-visible {
+		color: var(--grow);
+		text-decoration: underline;
+		text-underline-offset: 0.3em;
+		text-decoration-thickness: 2px;
+	}
+	.grow-entry__date {
+		margin-left: auto;
+		flex-shrink: 0;
+		color: #767676;
+		font-family: "Cascadia Code", "Cascadia Mono", ui-monospace, monospace;
+		font-weight: 400;
+		white-space: nowrap;
+	}
+	.grow-entry__summary {
+		margin: 0.25em 0 0 0.97rem;
+		color: #767676;
+		font-style: italic;
+	}
+
+	/* Root note list */
+	.root-list {
+		--root: var(--zoneAccent);
+		margin-top: 0.35rem;
+	}
+	.root-entry {
+		color: #2f3030;
+		font-size: 1em;
+		line-height: 1.75;
+	}
+	.root-entry + .root-entry {
+		margin-top: 1.8em;
+		padding-top: 1.6em;
+		border-top: 1px dashed #e6e6e6;
+	}
+	.root-entry__head {
+		display: flex;
+		align-items: baseline;
+		gap: 0.55rem;
+	}
+	.root-entry__dot {
+		display: inline-block;
+		width: 0.42rem;
+		height: 0.42rem;
+		border-radius: 50%;
+		background: var(--root);
+		flex: none;
+		align-self: center;
+	}
+	.root-entry__title {
+		margin: 0;
+		font-size: 1em;
+		font-weight: 700;
+		line-height: 1.75;
+	}
+	.root-entry__title a {
+		color: inherit;
+		text-decoration: none;
+	}
+	.root-entry__title a:hover,
+	.root-entry__title a:focus-visible {
+		color: var(--root);
+		text-decoration: underline;
+		text-underline-offset: 0.3em;
+		text-decoration-thickness: 2px;
+	}
+	.root-entry__summary {
+		margin: 0.25em 0 0 0.97rem;
+		color: #767676;
+		font-style: italic;
+	}
+
+	.grow-entry__video {
+		display: block;
+		width: min(100%, 280px);
+		height: auto;
+		margin: 0.9em 0 0 0.97rem;
+		border-radius: 8px;
+		background: #111;
 	}
 </style>

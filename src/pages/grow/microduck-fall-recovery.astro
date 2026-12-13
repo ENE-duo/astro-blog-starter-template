@@ -1,0 +1,327 @@
+---
+import ZoneLayout from "../../layouts/ZoneLayout.astro";
+import { Content } from "../../content/grow/microduck-fall-recovery.md";
+import { ZONES } from "../../consts";
+
+const grow = ZONES.find((zone) => zone.slug === "grow")!;
+const title = "microduckmini 机器鸭 姿态不稳定问题";
+---
+
+<ZoneLayout
+	title={title + " · Grow"}
+	description="刚站直时膝盖目标突然跳变，不是角度没给够。"
+	activeZone="grow"
+	accent={grow.accent}
+>
+	<article class="grow-post" style={"--grow: " + grow.accent}>
+		<p class="grow-post__zone"><a href="/grow/">Grow</a> · 笔记</p>
+		<h1 class="grow-post__title">{title}</h1>
+		<p class="grow-post__meta"><time datetime="2026-12-12">2026.12.12</time></p>
+		<hr class="grow-post__rule" />
+		<div class="grow-post__body">
+			<Content />
+		</div>
+		<nav class="grow-post__back" aria-label="返回">
+			<a href="/grow/">← 回到 Grow</a>
+		</nav>
+	</article>
+</ZoneLayout>
+
+<style is:global>
+	.grow-post {
+		color: #2f3030;
+		font-size: 1em;
+		line-height: 1.8;
+	}
+	.grow-post__zone {
+		margin: 0 0 0.6rem;
+		color: #767676;
+		font-size: 0.9em;
+		letter-spacing: 0.02em;
+	}
+	.grow-post__zone a {
+		color: var(--grow);
+		text-decoration: none;
+		font-weight: 700;
+	}
+	.grow-post__title {
+		margin: 0 0 0.5rem;
+		color: var(--grow);
+		font-size: 1.35em;
+		font-weight: 700;
+		line-height: 1.45;
+		letter-spacing: 0.01em;
+	}
+	.grow-post__meta {
+		margin: 0 0 1rem;
+		color: #767676;
+		font-family: "Cascadia Code", "Cascadia Mono", ui-monospace, monospace;
+	}
+	.grow-post__rule {
+		margin: 0 0 1.8rem;
+		border: 0;
+		border-top: 2.5px solid #eeeeee;
+	}
+	.grow-post__body h2 {
+		margin: 2.6rem 0 0.9rem;
+		padding-left: 0.6rem;
+		border-left: 3px solid var(--grow);
+		color: #2f3030;
+		font-size: 1.15em;
+		line-height: 1.5;
+	}
+	.grow-post__body h2:first-child {
+		margin-top: 0;
+	}
+	.grow-post__body p,
+	.grow-post__body ul,
+	.grow-post__body ol {
+		margin: 0 0 1em;
+	}
+	.grow-post__body li {
+		margin: 0.2em 0;
+	}
+	.grow-post__body hr {
+		margin: 1.6rem 0;
+		border-top: 1px solid #eaeaea;
+	}
+	.grow-post__body blockquote {
+		margin: 0 0 1.2em;
+		padding: 0.2em 0 0.2em 1em;
+		border-left: 3px solid color-mix(in srgb, var(--grow) 55%, #fff 45%);
+		color: #555;
+		font-size: 0.98em;
+	}
+	.grow-post__body blockquote p {
+		margin: 0.15em 0;
+	}
+	.grow-post__body code {
+		font-size: 0.9em;
+		overflow-wrap: anywhere;
+	}
+	.grow-post__body pre {
+		margin: 0 0 1.2em;
+		padding: 1em 1.2em;
+		overflow-x: auto;
+		background: #f6f8fa;
+		font-size: 0.9em;
+		line-height: 1.6;
+	}
+	.grow-post__body table {
+		display: block;
+		width: 100%;
+		margin: 0 0 1.4em;
+		overflow-x: auto;
+		border-collapse: collapse;
+		font-size: 0.95em;
+		line-height: 1.6;
+	}
+	.grow-post__body th,
+	.grow-post__body td {
+		padding: 0.5em 0.7em;
+		border: 1px solid #e6e6e6;
+		vertical-align: top;
+		text-align: left;
+	}
+	.grow-post__body th {
+		background: color-mix(in srgb, var(--grow) 8%, #fff 92%);
+		font-weight: 700;
+		white-space: nowrap;
+	}
+	.grow-post__body var {
+		font-family: "Times New Roman", "Cambria Math", serif;
+		font-style: italic;
+	}
+	.grow-post__body .note-math {
+		margin: 0.4em 0 1.2em;
+		padding: 0.8em 1em;
+		overflow-x: auto;
+		border-radius: 8px;
+		background: #f6f8fa;
+		text-align: center;
+		font-family: "Times New Roman", "Cambria Math", "Noto Serif CJK SC", serif;
+		font-size: 1.05em;
+	}
+	.grow-post__body .note-figure {
+		margin: 1.4em 0 1.8em;
+	}
+	.grow-post__body .note-figure img {
+		display: block;
+		width: 100%;
+		height: auto;
+		border: 1px solid #eeeeee;
+		border-radius: 8px;
+	}
+	.grow-post__body .note-figure figcaption {
+		margin-top: 0.55em;
+		color: #767676;
+		font-size: 0.9em;
+		font-style: italic;
+		line-height: 1.6;
+		text-align: center;
+	}
+	/* Flow diagrams (replace the draft's mermaid blocks) */
+	.grow-post__body .note-diagram {
+		margin: 1.2em 0 1.6em;
+		padding: 1.1em 1em;
+		border: 1px dashed color-mix(in srgb, var(--grow) 35%, #fff 65%);
+		border-radius: 10px;
+		background: color-mix(in srgb, var(--grow) 3%, #fff 97%);
+		font-size: 0.93em;
+		line-height: 1.5;
+	}
+	.grow-post__body .note-diagram ol {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.grow-post__body .dg-node {
+		padding: 0.5em 0.8em;
+		border: 1.5px solid color-mix(in srgb, var(--grow) 60%, #fff 40%);
+		border-radius: 8px;
+		background: #fff;
+		text-align: center;
+	}
+	.grow-post__body .dg-node code {
+		background: transparent;
+		padding: 0;
+	}
+	.grow-post__body .dg-node--result,
+	.grow-post__body .dg-node--key {
+		border-color: var(--grow);
+		background: color-mix(in srgb, var(--grow) 10%, #fff 90%);
+		font-weight: 600;
+	}
+	.grow-post__body .dg-node--bad {
+		border-color: #d9534f;
+	}
+	.grow-post__body .dg-node--good {
+		border-color: #5a9e4b;
+	}
+	.grow-post__body .dg-node--ask {
+		border-radius: 999px;
+	}
+	.grow-post__body .dg-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: stretch;
+		justify-content: center;
+		gap: 0.5em 1.6em;
+	}
+	.grow-post__body .dg-row .dg-node {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		flex: 0 1 auto;
+	}
+	.grow-post__body .dg-row .dg-node + .dg-node::before {
+		content: "→";
+		position: absolute;
+		left: -1.35em;
+		top: 50%;
+		transform: translateY(-50%);
+		color: var(--grow);
+		font-weight: 700;
+	}
+	.grow-post__body .dg-col {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+	.grow-post__body .dg-col .dg-node {
+		min-width: min(100%, 20rem);
+	}
+	.grow-post__body .dg-arrow {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding: 0.15em 0;
+		color: #767676;
+		font-size: 0.92em;
+	}
+	.grow-post__body .dg-arrow::after {
+		content: "↓";
+		color: var(--grow);
+		font-weight: 700;
+		line-height: 1.2;
+	}
+	.grow-post__body .dg-branch {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5em;
+	}
+	.grow-post__body .dg-arrow--h {
+		flex-direction: row;
+		padding: 0 0.2em;
+	}
+	.grow-post__body .dg-arrow--h::after {
+		content: "→";
+	}
+	.grow-post__body .dg-split {
+		display: flex;
+		flex-direction: column;
+		gap: 0.6em;
+	}
+	.grow-post__body .dg-path {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4em;
+	}
+	.grow-post__body .dg-decision {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+	.grow-post__body .dg-cases {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.8em 2em;
+		width: 100%;
+	}
+	.grow-post__body .dg-case {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		flex: 1 1 16rem;
+	}
+	.grow-post__body .dg-case .dg-node {
+		width: 100%;
+		box-sizing: border-box;
+	}
+	.grow-post__body .dg-arrow--merge {
+		margin-top: 0.4em;
+	}
+	.grow-post__back {
+		margin-top: 3rem;
+		padding-top: 1.2rem;
+		border-top: 1px solid #eaeaea;
+	}
+	.grow-post__back a {
+		color: var(--grow);
+		text-decoration: none;
+		font-weight: 600;
+	}
+	.grow-post__back a:hover {
+		text-decoration: underline;
+		text-underline-offset: 0.3em;
+	}
+	@media (max-width: 768px) {
+		.grow-post__title {
+			font-size: 1.18em;
+		}
+		.grow-post__body .note-diagram {
+			font-size: 0.88em;
+		}
+		.grow-post__body .dg-branch {
+			flex-direction: column;
+		}
+		.grow-post__body .dg-branch > .dg-arrow--h::after {
+			content: "↓";
+		}
+	}
+</style>
