@@ -11,9 +11,11 @@ interface Props {
 	activeZone: ZoneSlug;
 	accent: string;
 	sections?: ReadonlyArray<{ id: string; label: string }>;
+	/** Note pages: capsule mid becomes a return to this hub. */
+	hubHref?: string;
 }
 
-const { title, description, activeZone, accent, sections } = Astro.props;
+const { title, description, activeZone, accent, sections, hubHref } = Astro.props;
 
 /** Tree order top → bottom. Sap + charge only between adjacent nodes. Grow has no up→Home. */
 const STACK: ZoneSlug[] = ["grow", "sprout", "root"];
@@ -80,7 +82,7 @@ const downHint =
 			<slot />
 		</main>
 
-		<FloatingDock activeZone={activeZone} sections={sections} />
+		<FloatingDock activeZone={activeZone} sections={sections} hubHref={hubHref} />
 	</div>
 </BaseLayout>
 

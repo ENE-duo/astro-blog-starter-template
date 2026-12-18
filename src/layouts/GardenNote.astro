@@ -1,0 +1,83 @@
+---
+import GardenFlora from "../components/GardenFlora.astro";
+import ZoneLayout from "./ZoneLayout.astro";
+import { ZONES, type ZoneSlug } from "../consts";
+import { uniqueHeadline } from "../lib/garden-note";
+import "../styles/zone-mast.css";
+import "../styles/garden-note.css";
+
+export type GardenNoteNeighbor = {
+	href: string;
+	title: string;
+};
+
+interface Props {
+	zone: Extract<ZoneSlug, "grow" | "root">;
+	title: string;
+	description: string;
+	/** Series / project — shown once. Never the zone name. */
+	series?: string;
+	prev?: GardenNoteNeighbor | null;
+	next?: GardenNoteNeighbor | null;
+}
+
+const { zone, title, description, series = "", prev = null, next = null } = Astro.props;
+const meta = ZONES.find((item) => item.slug === zone)!;
+const headline = uniqueHeadline(title, series);
+const hasTrail = Boolean(prev || next);
+/** Grow 有 project → 系列作主标题、笔记名作摘要；否则用笔记标题 + 摘要（同列表条目） */
+const mastTitle = series || headline;
+const mastDesc = series ? headline : description;
+const mastDescItalic = !series;
+---
+
+<ZoneLayout
+	title={`${headline} · ${meta.title}`}
+	description={description}
+	activeZone={zone}
+	accent={meta.accent}
+	hubHref={`/${zone}/`}
+>
+	<article class="garden-note" style={`--note: ${meta.accent}`}>
+		{/* 与分区页同一套 mast DOM + zone-mast.css，避免 VT 时标题/下划线下跳 */}
+		<header class="garden-note__mast">
+			<h1 class="zone-title" style={`color: ${meta.accent}`}>{mastTitle}</h1>
+			{mastDesc && (
+				<p class:list={["zone-desc", mastDescItalic && "is-summary"]}>{mastDesc}</p>
+			)}
+			<div class="zone-rule-row" aria-hidden="true">
+				<hr class="zone-rule" />
+				<div class="zone-flora-mark" style={`color: ${meta.accent}`}>
+					<GardenFlora variant={zone} tone="watermark" />
+				</div>
+			</div>
+		</header>
+
+		<div class="garden-note__body">
+			<slot />
+		</div>
+
+		{hasTrail && (
+			<nav class="garden-note__trail" aria-label="相邻笔记">
+				<div class="garden-note__siblings">
+					{prev ? (
+						<a class="garden-note__sibling is-prev" href={prev.href} data-astro-prefetch>
+							<span class="garden-note__sibling-hint">上一则</span>
+							<span class="garden-note__sibling-title garden-ink">{prev.title}</span>
+						</a>
+					) : (
+						<span class="garden-note__sibling is-empty" aria-hidden="true"></span>
+					)}
+					{next ? (
+						<a class="garden-note__sibling is-next" href={next.href} data-astro-prefetch>
+							<span class="garden-note__sibling-hint">下一则</span>
+							<span class="garden-note__sibling-title garden-ink">{next.title}</span>
+						</a>
+					) : (
+						<span class="garden-note__sibling is-empty" aria-hidden="true"></span>
+					)}
+				</div>
+			</nav>
+		)}
+	</article>
+</ZoneLayout>

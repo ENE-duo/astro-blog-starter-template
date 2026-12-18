@@ -1,0 +1,48 @@
+---
+import { getCollection, render } from "astro:content";
+import GardenNote from "../../layouts/GardenNote.astro";
+import { uniqueHeadline } from "../../lib/garden-note";
+
+export async function getStaticPaths() {
+	const notes = await getCollection("grow");
+	return notes.map((note) => {
+		const series = note.data.project;
+		const siblings = notes
+			.filter((item) => item.data.project === series)
+			.sort(
+				(a, b) =>
+					a.data.order - b.data.order || a.data.title.localeCompare(b.data.title, "zh-CN"),
+			);
+		const index = siblings.findIndex((item) => item.id === note.id);
+		const prevNote = index > 0 ? siblings[index - 1] : null;
+		const nextNote = index >= 0 && index < siblings.length - 1 ? siblings[index + 1] : null;
+		return {
+			params: { slug: note.id },
+			props: {
+				note,
+				series,
+				prev: prevNote
+					? { href: `/grow/${prevNote.id}/`, title: uniqueHeadline(prevNote.data.title, series) }
+					: null,
+				next: nextNote
+					? { href: `/grow/${nextNote.id}/`, title: uniqueHeadline(nextNote.data.title, series) }
+					: null,
+			},
+		};
+	});
+}
+
+const { note, series, prev, next } = Astro.props;
+const { Content } = await render(note);
+---
+
+<GardenNote
+	zone="grow"
+	title={note.data.title}
+	description={note.data.description}
+	series={series}
+	prev={prev}
+	next={next}
+>
+	<Content />
+</GardenNote>

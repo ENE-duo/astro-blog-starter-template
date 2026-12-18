@@ -42,7 +42,7 @@ export const ZONE_FEEDS: Record<ZoneSlug, ReadonlyArray<ZoneFeedItem>> = {
 	grow: [
 		{
 			date: "2026.12",
-			title: "microduckmini 机器鸭 姿态不稳定问题",
+			title: "机器鸭Stand动作不稳定问题",
 			body: "刚站直时膝盖目标突然跳变，不是角度没给够。",
 			href: "/grow/microduck-fall-recovery/",
 		},
@@ -63,8 +63,8 @@ export const ZONE_FEEDS: Record<ZoneSlug, ReadonlyArray<ZoneFeedItem>> = {
 	],
 	root: [
 		{
-			title: "滤波笔记：低通与高通",
-			body: "低通留下慢变化，高通留下快变化。",
+			title: "低通与高通",
+			body: "一阶低通、高通的递推式，以及和 RC 电路怎么对应。",
 			href: "/root/lowpass-highpass/",
 		},
 	],

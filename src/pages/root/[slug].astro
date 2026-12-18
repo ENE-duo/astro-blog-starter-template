@@ -1,0 +1,41 @@
+---
+import { getCollection, render } from "astro:content";
+import GardenNote from "../../layouts/GardenNote.astro";
+export async function getStaticPaths() {
+	const notes = await getCollection("rootNotes");
+	/** Root 扁平列表：不按 series 分组，mast 与 /root/ 首页同款 */
+	const siblings = [...notes].sort(
+		(a, b) =>
+			a.data.order - b.data.order || a.data.title.localeCompare(b.data.title, "zh-CN"),
+	);
+	return siblings.map((note, index) => {
+		const prevNote = index > 0 ? siblings[index - 1] : null;
+		const nextNote = index < siblings.length - 1 ? siblings[index + 1] : null;
+		return {
+			params: { slug: note.id },
+			props: {
+				note,
+				prev: prevNote
+					? { href: `/root/${prevNote.id}/`, title: prevNote.data.title }
+					: null,
+				next: nextNote
+					? { href: `/root/${nextNote.id}/`, title: nextNote.data.title }
+					: null,
+			},
+		};
+	});
+}
+
+const { note, prev, next } = Astro.props;
+const { Content } = await render(note);
+---
+
+<GardenNote
+	zone="root"
+	title={note.data.title}
+	description={note.data.description}
+	prev={prev}
+	next={next}
+>
+	<Content />
+</GardenNote>

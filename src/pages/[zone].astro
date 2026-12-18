@@ -2,6 +2,10 @@
 import GardenFlora from "../components/GardenFlora.astro";
 import ZoneLayout from "../layouts/ZoneLayout.astro";
 import { ZONES, type ZoneSlug } from "../consts";
+import { getCollection } from "astro:content";
+import { groupBySeries, noteMedia, uniqueHeadline } from "../lib/garden-note";
+import "../styles/zone-mast.css";
+import "../styles/garden-note.css";
 
 export function getStaticPaths() {
 	return ZONES.map((zone) => ({ params: { zone: zone.slug } }));
@@ -12,23 +16,9 @@ const isSprout = zone.slug === "sprout";
 const isGrow = zone.slug === "grow";
 const isRoot = zone.slug === "root";
 
-const rootNotes = [
-	{
-		title: "滤波笔记：低通与高通",
-		summary: "低通留下慢变化，高通留下快变化。",
-		href: "/root/lowpass-highpass/",
-	},
-];
+const growProjects = isGrow ? groupBySeries(await getCollection("grow")) : [];
+const rootSeries = isRoot ? groupBySeries(await getCollection("rootNotes")) : [];
 
-const growNotes = [
-	{
-		date: "2026.12.12",
-		datetime: "2026-12-12",
-		title: "microduckmini 机器鸭 姿态不稳定问题",
-		summary: "刚站直时膝盖目标突然跳变，不是角度没给够。",
-		href: "/grow/microduck-fall-recovery/",
-	},
-];
 const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 const floraVariant = zone.slug as ZoneSlug;
 
@@ -86,7 +76,10 @@ const sproutSections = [
 													class="chat-action"
 													href="https://www.bilibili.com/video/BV1vLnq6JEjr/"
 													target="_blank"
-													rel="noopener noreferrer">B站观看 ↗</a>
+													rel="noopener noreferrer"
+													><span class="chat-link__label">B站观看</span
+													><span class="chat-link__arrow" aria-hidden="true"></span></a
+												>
 											</p>
 											<div class="chat-pics chat-pics--ppgz" aria-label="飞天小女警 Z 剧照">
 												<img
@@ -183,7 +176,10 @@ const sproutSections = [
 													class="chat-action"
 													href="https://www.bilibili.com/video/BV1cW17zSESK/"
 													target="_blank"
-													rel="noopener noreferrer">B站相关剪辑 ↗</a>
+													rel="noopener noreferrer"
+													><span class="chat-link__label">B站相关剪辑</span
+													><span class="chat-link__arrow" aria-hidden="true"></span></a
+												>
 											</p>
 											<div class="chat-pics" aria-label="FLCL 剧照">
 												<img
@@ -248,12 +244,18 @@ const sproutSections = [
 												class="work-demo-link"
 												href="https://www.xiaohongshu.com/discovery/item/68c946c1000000001300e096?source=webshare&xhsshare=pc_web&xsec_token=ABPSrG_xshdoRohmujqtZh2EAmQJlm8cm7XGhSbNHpXRA=&xsec_source=pc_share"
 												target="_blank"
-												rel="noopener noreferrer">01 动态目标拦截实测 (小红书) ↗</a>
+												rel="noopener noreferrer"
+												><span class="chat-link__label">01 动态目标拦截实测 (小红书)</span
+												><span class="chat-link__arrow" aria-hidden="true"></span></a
+											>
 											<a
 												class="work-demo-link"
 												href="https://www.xiaohongshu.com/discovery/item/68d9f970000000001302a725?source=webshare&xhsshare=pc_web&xsec_token=CBwe4jJT561-N7tUgpDxglvRAeohelnkS_jNrP2BWtbUo=&xsec_source=pc_share"
 												target="_blank"
-												rel="noopener noreferrer">02 户外网捕实测 (小红书) ↗</a>
+												rel="noopener noreferrer"
+												><span class="chat-link__label">02 户外网捕实测 (小红书)</span
+												><span class="chat-link__arrow" aria-hidden="true"></span></a
+											>
 										</p>
 									</article>
 								</section>
@@ -326,35 +328,66 @@ const sproutSections = [
 						</div>
 					</div>
 				) : isRoot ? (
-					<div class="root-list">
-						{rootNotes.map((note) => (
-							<article class="root-entry">
-								<header class="root-entry__head">
-									<span class="root-entry__dot" aria-hidden="true" />
-									<h2 class="root-entry__title">
-										<a href={note.href}>{note.title}</a>
+					<div class="garden-note-list">
+						{rootSeries.flatMap((group) => group.notes).map((note) => (
+							<article class="garden-note-entry">
+								<header class="garden-note-entry__head">
+									<span class="garden-note-entry__dot" aria-hidden="true" />
+									<h2 class="garden-note-entry__title">
+										<a class="garden-leaf-link" href={`/root/${note.id}/`}>{note.data.title}</a>
 									</h2>
 								</header>
-								<p class="root-entry__summary">{note.summary}</p>
+								<p class="garden-note-entry__summary">{note.data.description}</p>
 							</article>
 						))}
 					</div>
 				) : isGrow ? (
-					<div class="grow-list">
-						{growNotes.map((note) => (
-							<article class="grow-entry">
-								<header class="grow-entry__head">
-									<span class="grow-entry__dot" aria-hidden="true" />
-									<h2 class="grow-entry__title">
-										<a href={note.href}>{note.title}</a>
-									</h2>
-									<time class="grow-entry__date" datetime={note.datetime}>{note.date}</time>
-								</header>
-								<p class="grow-entry__summary">{note.summary}</p>
-								<video class="grow-entry__video" controls playsinline preload="metadata" poster="/videos/grow/microduck-fall-poster.jpg">
-									<source src="/videos/grow/microduck-fall.mp4" type="video/mp4" />
-								</video>
-							</article>
+					<div class="garden-note-list">
+						{growProjects.map((project) => (
+							<section
+								class="garden-note-group"
+								aria-labelledby={`grow-project-${project.name.toLowerCase().replace(/\s+/g, "-")}`}
+							>
+								<h2
+									class="garden-note-group__title"
+									id={`grow-project-${project.name.toLowerCase().replace(/\s+/g, "-")}`}
+								>
+									{project.name}
+								</h2>
+								{project.notes.map((note) => {
+									const media = noteMedia(note);
+									return (
+									<article class="garden-note-entry">
+										<header class="garden-note-entry__head">
+											<span class="garden-note-entry__dot" aria-hidden="true" />
+											<h3 class="garden-note-entry__title">
+												<a class="garden-leaf-link" href={`/grow/${note.id}/`}>
+													{uniqueHeadline(note.data.title, project.name)}
+												</a>
+											</h3>
+										</header>
+										<p class="garden-note-entry__summary">{note.data.description}</p>
+										{media && (
+											<details class="garden-note-clip">
+												<summary class="garden-note-clip__toggle">
+													<span class="garden-note-clip__mark" aria-hidden="true" />
+													<span class="garden-note-clip__label">观看现场视频</span>
+												</summary>
+												<video
+													class="garden-note-entry__media"
+													controls
+													playsinline
+													preload="none"
+													poster={media.poster}
+												>
+													<source src={media.video} type="video/mp4" />
+												</video>
+											</details>
+										)}
+									</article>
+									);
+								})}
+							</section>
 						))}
 					</div>
 				) : (
@@ -369,6 +402,22 @@ const sproutSections = [
 			}
 	</article>
 </ZoneLayout>
+
+<script>
+	const bindNoteClips = () => {
+		document.querySelectorAll<HTMLDetailsElement>(".garden-note-clip").forEach((clip) => {
+			if (clip.dataset.bound === "1") return;
+			clip.dataset.bound = "1";
+			clip.addEventListener("toggle", () => {
+				if (clip.open) return;
+				const video = clip.querySelector("video");
+				if (video) video.pause();
+			});
+		});
+	};
+	bindNoteClips();
+	document.addEventListener("astro:page-load", bindNoteClips);
+</script>
 
 {
 	isSprout && (
@@ -540,36 +589,6 @@ const sproutSections = [
 }
 
 <style define:vars={{ sproutAccent, zoneAccent: zone.accent }}>
-	.zone-title {
-		margin: 0 0 0.75rem;
-		font-size: 1.15em;
-		font-weight: 700;
-		letter-spacing: 0.02em;
-	}
-	.zone-desc {
-		margin: 0 0 1.4rem;
-		color: #767676;
-		font-size: 1em;
-		line-height: 1.75;
-	}
-	.zone-rule-row {
-		position: relative;
-		margin: 0 0 2.25rem;
-		min-height: 1px;
-	}
-	.zone-rule {
-		margin: 0;
-		border: 0;
-		border-top: 2.5px solid #eeeeee;
-	}
-	.zone-flora-mark {
-		position: absolute;
-		right: 0;
-		bottom: 0;
-		opacity: 0.09;
-		transform: translateY(-6%);
-		pointer-events: none;
-	}
 	.zone-empty {
 		display: flex;
 		flex-direction: column;
@@ -584,22 +603,6 @@ const sproutSections = [
 		line-height: 1.7;
 	}
 	@media (max-width: 768px) {
-		.zone-title {
-			margin-bottom: 0.5rem;
-			font-size: 1.05em;
-		}
-		.zone-desc {
-			margin-bottom: 1rem;
-			font-size: 0.92em;
-			line-height: 1.6;
-		}
-		.zone-rule-row {
-			margin-bottom: 1.5rem;
-		}
-		.zone-flora-mark {
-			width: 56px;
-			opacity: 0.08;
-		}
 		.zone-empty {
 			gap: 0.75rem;
 			font-size: 0.92em;
@@ -664,13 +667,17 @@ const sproutSections = [
 		color: #767676;
 		font-size: 1em;
 	}
-	.chat-note .chat-update__text,
-	.chat-note .chat-update__action {
-		margin: 0 0 0.65em;
-	}
 	.chat-note .chat-update__text {
+		margin: 0 0 0.65em;
 		color: rgb(var(--black));
 		font-weight: 400;
+	}
+	.chat-note .chat-update__action {
+		margin: 0 0 0.85em;
+		line-height: 1.75;
+	}
+	.chat-note .chat-update__text + .chat-update__action {
+		margin-top: -0.4em;
 	}
 	.chat-note .chat-update__tags {
 		display: flex;
@@ -693,49 +700,7 @@ const sproutSections = [
 		/* Hilda sweater / boot orange-red */
 		color: #e85a2a;
 	}
-	.chat-note .chat-update__action {
-		margin-bottom: 0.85em;
-	}
-	/* Action links: the underline is its own transformed layer — animating text-underline-offset / filter
-	   repainted the glyphs every frame and stuttered; transform runs on the compositor. */
-	.chat-note a:is(.chat-action, .work-demo-link) {
-		position: relative;
-		display: inline-block;
-		color: var(--sprout);
-		font-weight: 400;
-		text-decoration: none;
-		white-space: nowrap;
-	}
-	.chat-note a:is(.chat-action, .work-demo-link)::after {
-		content: "";
-		position: absolute;
-		inset: auto 0 0.18em;
-		height: 2px;
-		background: currentColor;
-		transition: transform 0.28s cubic-bezier(0.34, 1.5, 0.64, 1);
-	}
-	/* Cancel the generic `.chat-note a:hover` dimming — it would flash the whole link lighter */
-	.chat-note a:is(.chat-action, .work-demo-link):hover {
-		opacity: 1;
-	}
-	.chat-note a:is(.chat-action, .work-demo-link):hover::after,
-	.chat-note a:is(.chat-action, .work-demo-link):focus-visible::after {
-		transform: translateY(0.16em);
-	}
-	.chat-note a:is(.chat-action, .work-demo-link):active::after {
-		transform: translateY(0.04em);
-		transition-duration: 0.08s;
-	}
-	.chat-note a:is(.chat-action, .work-demo-link):focus-visible {
-		outline: 2px solid currentColor;
-		outline-offset: 4px;
-		border-radius: 2px;
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.chat-note a:is(.chat-action, .work-demo-link)::after {
-			transition: none;
-		}
-	}
+	/* Sprout link styles live in garden-note.css */
 	.chat-note {
 		color: #2f3030;
 		font-size: 1em;
@@ -855,6 +820,7 @@ const sproutSections = [
 		margin: 1.15em 0 0;
 		color: #2f3030;
 		font-size: 1em;
+		line-height: 1.75;
 	}
 	.work-entry__notes-label {
 		font-weight: 400;
@@ -1019,18 +985,7 @@ const sproutSections = [
 		background: var(--sprout);
 		flex: none;
 	}
-	.chat-note a {
-		color: var(--sprout);
-		text-decoration: underline;
-		text-decoration-skip-ink: none;
-		text-underline-offset: 0.35em;
-		text-decoration-thickness: 2px;
-		overflow-wrap: anywhere;
-		word-break: break-all;
-	}
-	.chat-note a:hover {
-		opacity: 0.78;
-	}
+	/* link underline: garden-note.css (.sprout-board .chat-note a) */
 	@media (prefers-reduced-motion: reduce) {
 		.sprout-viewport.is-sliding {
 			transition: none;
@@ -1038,125 +993,5 @@ const sproutSections = [
 		.vx-card {
 			transition: none;
 		}
-	}
-	/* Grow note list */
-	.grow-list {
-		--grow: var(--zoneAccent);
-		margin-top: 0.35rem;
-	}
-	.grow-entry {
-		color: #2f3030;
-		font-size: 1em;
-		line-height: 1.75;
-	}
-	.grow-entry + .grow-entry {
-		margin-top: 1.8em;
-		padding-top: 1.6em;
-		border-top: 1px dashed #e6e6e6;
-	}
-	.grow-entry__head {
-		display: flex;
-		align-items: baseline;
-		gap: 0.55rem;
-	}
-	.grow-entry__dot {
-		display: inline-block;
-		width: 0.42rem;
-		height: 0.42rem;
-		border-radius: 50%;
-		background: var(--grow);
-		flex: none;
-		align-self: center;
-	}
-	.grow-entry__title {
-		margin: 0;
-		font-size: 1em;
-		font-weight: 700;
-		line-height: 1.75;
-	}
-	.grow-entry__title a {
-		color: inherit;
-		text-decoration: none;
-	}
-	.grow-entry__title a:hover,
-	.grow-entry__title a:focus-visible {
-		color: var(--grow);
-		text-decoration: underline;
-		text-underline-offset: 0.3em;
-		text-decoration-thickness: 2px;
-	}
-	.grow-entry__date {
-		margin-left: auto;
-		flex-shrink: 0;
-		color: #767676;
-		font-family: "Cascadia Code", "Cascadia Mono", ui-monospace, monospace;
-		font-weight: 400;
-		white-space: nowrap;
-	}
-	.grow-entry__summary {
-		margin: 0.25em 0 0 0.97rem;
-		color: #767676;
-		font-style: italic;
-	}
-
-	/* Root note list */
-	.root-list {
-		--root: var(--zoneAccent);
-		margin-top: 0.35rem;
-	}
-	.root-entry {
-		color: #2f3030;
-		font-size: 1em;
-		line-height: 1.75;
-	}
-	.root-entry + .root-entry {
-		margin-top: 1.8em;
-		padding-top: 1.6em;
-		border-top: 1px dashed #e6e6e6;
-	}
-	.root-entry__head {
-		display: flex;
-		align-items: baseline;
-		gap: 0.55rem;
-	}
-	.root-entry__dot {
-		display: inline-block;
-		width: 0.42rem;
-		height: 0.42rem;
-		border-radius: 50%;
-		background: var(--root);
-		flex: none;
-		align-self: center;
-	}
-	.root-entry__title {
-		margin: 0;
-		font-size: 1em;
-		font-weight: 700;
-		line-height: 1.75;
-	}
-	.root-entry__title a {
-		color: inherit;
-		text-decoration: none;
-	}
-	.root-entry__title a:hover,
-	.root-entry__title a:focus-visible {
-		color: var(--root);
-		text-decoration: underline;
-		text-underline-offset: 0.3em;
-		text-decoration-thickness: 2px;
-	}
-	.root-entry__summary {
-		margin: 0.25em 0 0 0.97rem;
-		color: #767676;
-		font-style: italic;
-	}
-
-	.grow-entry__video {
-		display: block;
-		width: min(100%, 280px);
-		height: auto;
-		margin: 0.9em 0 0 0.97rem;
-		border-radius: 8px;
-		background: #111;
 	}
 </style>

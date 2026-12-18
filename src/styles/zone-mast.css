@@ -1,0 +1,67 @@
+/**
+ * Shared zone / note mast: title → desc → rule (+ flora).
+ * Keep Grow index and GardenNote pixel-identical so VT does not jump.
+ */
+.zone-title {
+	margin: 0 0 0.75rem;
+	font-size: 1.15em;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	line-height: 1.25;
+}
+
+.zone-desc {
+	margin: 0 0 1.4rem;
+	color: #767676;
+	font-size: 1em;
+	font-weight: 400;
+	line-height: 1.75;
+	letter-spacing: normal;
+}
+
+.zone-desc.is-summary {
+	font-style: italic;
+}
+
+.zone-rule-row {
+	position: relative;
+	margin: 0 0 2.25rem;
+	min-height: 1px;
+}
+
+.zone-rule {
+	margin: 0;
+	border: 0;
+	border-top: 2.5px solid #eeeeee;
+}
+
+.zone-flora-mark {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	opacity: 0.09;
+	transform: translateY(-6%);
+	pointer-events: none;
+}
+
+@media (max-width: 768px) {
+	.zone-title {
+		margin-bottom: 0.5rem;
+		font-size: 1.05em;
+	}
+
+	.zone-desc {
+		margin-bottom: 1rem;
+		font-size: 0.92em;
+		line-height: 1.6;
+	}
+
+	.zone-rule-row {
+		margin-bottom: 1.5rem;
+	}
+
+	.zone-flora-mark {
+		width: 56px;
+		opacity: 0.08;
+	}
+}
