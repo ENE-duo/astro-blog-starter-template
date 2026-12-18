@@ -1,0 +1,590 @@
+---
+/**
+ * Quiet falling leaves for the garden routes.
+ * Lives in BaseLayout with transition:persist so ClientRouter swaps
+ * don't reset the simulation or stack a second rAF loop.
+ *
+ * Tune density, speed, and palette:
+ *   DESKTOP_COUNT / MOBILE_COUNT / RESPAWN_* / FALL_PX  — script constants
+ *   --leaf-a/b/c per [data-zone]                         — colors below
+ */
+import { zoneFromPath } from "../lib/garden-vt";
+
+const zone = zoneFromPath(Astro.url.pathname);
+const leafZone = zone === "other" ? "off" : zone;
+---
+
+<div
+	class="falling-leaves"
+	data-zone={leafZone}
+	data-falling-leaves
+	transition:persist="falling-leaves"
+	aria-hidden="true"
+>
+</div>
+
+<style is:global>
+	@property --leaf-a {
+		syntax: "<color>";
+		inherits: true;
+		initial-value: #6a7a64;
+	}
+	@property --leaf-b {
+		syntax: "<color>";
+		inherits: true;
+		initial-value: #8d7362;
+	}
+	@property --leaf-c {
+		syntax: "<color>";
+		inherits: true;
+		initial-value: #6a8492;
+	}
+
+	.falling-leaves {
+		position: fixed;
+		inset: 0;
+		z-index: 1;
+		overflow: hidden;
+		pointer-events: none;
+		perspective: 1100px;
+		perspective-origin: 50% 42%;
+		transition:
+			--leaf-a 1.35s ease,
+			--leaf-b 1.35s ease,
+			--leaf-c 1.35s ease;
+	}
+	/* seed / home — gray-green, pale husk, dusty blue */
+	.falling-leaves[data-zone="home"] {
+		--leaf-a: #6a7a64;
+		--leaf-b: #8d7362;
+		--leaf-c: #6a8492;
+	}
+	.falling-leaves[data-zone="root"] {
+		--leaf-a: #6b4e3e;
+		--leaf-b: #8d654c;
+		--leaf-c: #4e3c33;
+	}
+	.falling-leaves[data-zone="sprout"] {
+		--leaf-a: #5b8a3e;
+		--leaf-b: #7eac58;
+		--leaf-c: #3e6c2e;
+	}
+	.falling-leaves[data-zone="grow"] {
+		--leaf-a: #3c8ec2;
+		--leaf-b: #6aadd2;
+		--leaf-c: #2d74a4;
+	}
+	.falling-leaves[data-zone="off"] {
+		visibility: hidden;
+	}
+
+	.falling-leaf {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: var(--s);
+		height: var(--s);
+		margin: 0;
+		color: var(--leaf-a);
+		opacity: var(--o);
+		transform-origin: 50% 50%;
+		backface-visibility: hidden;
+		pointer-events: none;
+		will-change: transform;
+		transition: opacity 1.7s ease;
+	}
+	.falling-leaf[data-tone="b"] {
+		color: var(--leaf-b);
+	}
+	.falling-leaf[data-tone="c"] {
+		color: var(--leaf-c);
+	}
+	.falling-leaf.is-resting {
+		opacity: 0;
+	}
+	.falling-leaf svg {
+		display: block;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+	.falling-leaf path {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.15px;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		vector-effect: non-scaling-stroke;
+	}
+	.falling-leaf .blade {
+		fill: currentColor;
+		fill-opacity: 0.2;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.falling-leaves {
+			display: none !important;
+		}
+	}
+</style>
+
+<script>
+	import { zoneFromPath } from "../lib/garden-vt";
+
+	/** How many leaves share the viewport. Burst leaves are extra and one-shot. */
+	const DESKTOP_COUNT = 5;
+	const MOBILE_COUNT = 3;
+	const TIGHT_COUNT = 2;
+	const BURST_MAX = 3;
+	/** Pause after a leaf exits, so the screen can breathe. Seconds. */
+	const RESPAWN_MIN = 1.35;
+	const RESPAWN_MAX = 4.4;
+	/** Terminal fall speed before flutter and depth, px/s. Far leaves are slower. */
+	const FALL_PX = { broad: 24, tender: 32, seed: 17 } as const;
+	const MOBILE_MQ = "(max-width: 768px)";
+
+	type Kind = keyof typeof FALL_PX;
+	type Tone = "a" | "b" | "c";
+	type Side = "left" | "right";
+	type ZoneName = "home" | "root" | "sprout" | "grow" | "off";
+
+	interface Spot {
+		side: Side;
+		baseX: number;
+		room: number;
+		glide: number;
+	}
+	interface Leaf {
+		el: HTMLSpanElement;
+		index: number;
+		kind: Kind;
+		burst: boolean;
+		respawn: boolean;
+		enabled: boolean;
+		alive: boolean;
+		wait: number;
+		side: Side;
+		baseX: number;
+		y: number;
+		room: number;
+		glide: number;
+		baseSize: number;
+		size: number;
+		phase: number;
+		f1: number;
+		f2: number;
+		swayF: number;
+		fall: number;
+		spin: number;
+		spinV: number;
+		sign: number;
+		boost: number;
+	}
+	interface Bands {
+		left0: number;
+		left1: number;
+		right0: number;
+		right1: number;
+		okLeft: boolean;
+		okRight: boolean;
+		tight: boolean;
+	}
+	interface LeafApi {
+		root: HTMLElement;
+		stop: () => void;
+		sync: () => void;
+	}
+
+	/** Smallest leaf. Same drawing on every zone — Grow used to swap in a plus mote. */
+	const smallLeaf =
+		'<svg viewBox="0 0 32 32" aria-hidden="true"><path class="blade" d="M16.2 7.6C12.2 6.6 8.2 10.2 8.4 15.2C11.2 15 14 17.6 16.1 22.4C18.2 17.4 21.6 14.8 24.6 15.2C24.2 10 20.2 6.6 16.2 7.6Z"/><path d="M16 9.2c-.06 4-.14 8-.28 12.2"/><path d="M16 22.4c.1 1.5.12 3 .08 4.4"/></svg>';
+
+	const GLYPH: Record<Kind, string> = {
+		broad:
+			'<svg viewBox="0 0 32 32" aria-hidden="true"><path class="blade" d="M15.8 7.4C10.2 6.1 4.9 10.7 5.5 16.6C9.1 16.2 12.8 19.4 15.7 24.4C18.7 19.5 23.6 15.5 27.6 16.3C26.3 9.2 20.9 5.8 15.8 7.4Z"/><path d="M15.9 9.1c-.12 4.7-.28 9.2-.52 14.4"/><path d="M15.5 18.2c-2.3-1.55-4.7-2.7-7.1-3.2"/><path d="M16.3 16.7c2.4-1.65 4.9-2.75 7.2-3.15"/><path d="M15.7 24.4c.16 1.65.22 3.25.12 4.7"/></svg>',
+		tender:
+			'<svg viewBox="0 0 32 32" aria-hidden="true"><path class="blade" d="M16 9.3C12.7 8.2 8.7 11.6 8.8 16.2C11.5 15.9 14.1 18.4 16 22.8C17.9 18.2 21.1 15.5 24.2 15.9C23.6 11.1 19.5 8.2 16 9.3Z"/><path d="M16 10.7c-.06 3.7-.14 7.2-.28 10.9"/><path d="M15.8 17.8c-1.7-1.15-3.5-2-5.2-2.35"/><path d="M16 22.8c.1 1.55.14 3.05.08 4.4"/></svg>',
+		seed: smallLeaf,
+	};
+
+	const AMBIENT: ReadonlyArray<{ kind: Kind; tone: Tone; depth: number }> = [
+		{ kind: "broad", tone: "a", depth: 1 },
+		{ kind: "tender", tone: "b", depth: 0.72 },
+		{ kind: "seed", tone: "c", depth: 0.42 },
+		{ kind: "broad", tone: "b", depth: 0.86 },
+		{ kind: "tender", tone: "a", depth: 0.55 },
+	];
+	const BURSTS: ReadonlyArray<{ kind: Kind; tone: Tone; depth: number }> = [
+		{ kind: "broad", tone: "a", depth: 0.94 },
+		{ kind: "tender", tone: "c", depth: 0.8 },
+		{ kind: "broad", tone: "b", depth: 0.66 },
+	];
+
+	const host = window as Window & {
+		__dwoLeaves?: LeafApi;
+		__dwoLeavesBound?: boolean;
+		triggerLeafBurst?: (count?: number) => void;
+	};
+
+	const root = document.querySelector<HTMLElement>("[data-falling-leaves]");
+	if (!root || host.__dwoLeaves?.root.isConnected) {
+		/* Persisted node keeps its loop. Swap a leftover plus mote for the small leaf. */
+		root?.querySelectorAll<HTMLElement>(".falling-leaf[data-kind='seed']").forEach((el) => {
+			el.innerHTML = smallLeaf;
+		});
+	} else {
+		host.__dwoLeaves?.stop();
+
+		const bands: Bands = {
+			left0: 8,
+			left1: 72,
+			right0: 720,
+			right1: 800,
+			okLeft: false,
+			okRight: false,
+			tight: true,
+		};
+		const leaves: Leaf[] = [];
+		const reduceMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+		const mobileMq = window.matchMedia(MOBILE_MQ);
+		let current: ZoneName = "home";
+		let placed = false;
+		let running = false;
+		let raf = 0;
+		let last = 0;
+		let prevScroll = window.scrollY;
+		let gust = 0;
+		let shear = 0;
+
+		const rand = (a: number, b: number) => a + Math.random() * (b - a);
+		const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
+		const reduced = () => reduceMq.matches;
+		const zoneName = (): ZoneName => {
+			const z = zoneFromPath(location.pathname);
+			return z === "other" ? "off" : (z as ZoneName);
+		};
+		const sideBand = (side: Side) =>
+			side === "left"
+				? { ok: bands.okLeft, a: bands.left0, b: bands.left1 }
+				: { ok: bands.okRight, a: bands.right0, b: bands.right1 };
+
+		const make = (spec: { kind: Kind; tone: Tone; depth: number }, index: number, burst: boolean): Leaf => {
+			const el = document.createElement("span");
+			el.className = "falling-leaf is-resting";
+			el.dataset.kind = spec.kind;
+			el.dataset.tone = spec.tone;
+			const baseSize = (spec.kind === "broad" ? 22 : spec.kind === "tender" ? 16 : 14) * (0.78 + spec.depth * 0.22);
+			/* 1px ink on white vanishes below ~0.5. Stay quiet, but let the line read. */
+			const opacity = clamp(0.48 + spec.depth * 0.2, 0.48, 0.68);
+			el.style.setProperty("--o", opacity.toFixed(2));
+			el.innerHTML = GLYPH[spec.kind];
+			root.append(el);
+			const depthFall = 0.58 + spec.depth * 0.5;
+			return {
+				el,
+				index,
+				kind: spec.kind,
+				burst,
+				respawn: !burst,
+				enabled: !burst,
+				alive: false,
+				wait: 0,
+				side: index % 2 === 0 ? "left" : "right",
+				baseX: 0,
+				y: -40,
+				room: 12,
+				glide: 6,
+				baseSize,
+				size: baseSize,
+				phase: rand(0, Math.PI * 2),
+				f1: rand(1.05, 1.65),
+				f2: rand(0.42, 0.86),
+				swayF: rand(0.36, 0.7),
+				fall: FALL_PX[spec.kind] * depthFall,
+				spin: rand(0, Math.PI * 2),
+				spinV: (spec.kind === "seed" ? rand(0.04, 0.1) : rand(0.11, 0.26)) * (Math.random() < 0.5 ? -1 : 1),
+				sign: Math.random() < 0.5 ? -1 : 1,
+				boost: 0,
+			};
+		};
+
+		AMBIENT.forEach((spec, i) => leaves.push(make(spec, i, false)));
+		BURSTS.forEach((spec, i) => leaves.push(make(spec, AMBIENT.length + i, true)));
+
+		const pickCorridor = (index: number, inward: boolean): Spot => {
+			let side: Side = index % 2 === 0 ? "left" : "right";
+			if (side === "left" && !bands.okLeft) side = "right";
+			if (side === "right" && !bands.okRight) side = "left";
+			const band = sideBand(side);
+			const width = Math.max(8, band.b - band.a);
+			const margin = Math.min(36, Math.max(4, width * 0.28));
+			const inner0 = band.a + margin;
+			const inner1 = band.b - margin;
+			const span = Math.max(1, inner1 - inner0);
+			const u = inward ? rand(0.62, 1) : Math.random() ** 1.35;
+			const baseX = side === "left" ? inner0 + span * u : inner1 - span * u;
+			const room = Math.max(3, margin * 0.82);
+			return { side, baseX, room, glide: Math.min(room * 0.45, 14) };
+		};
+
+		const rest = (leaf: Leaf, hold: boolean) => {
+			leaf.alive = false;
+			leaf.boost = 0;
+			leaf.el.classList.add("is-resting");
+			leaf.wait = hold || !leaf.respawn ? 1e9 : rand(RESPAWN_MIN, RESPAWN_MAX);
+		};
+
+		const paint = (leaf: Leaf, t: number, flutter: number) => {
+			const sway = Math.sin(t * leaf.swayF + leaf.phase) * leaf.room;
+			const breeze = Math.sin(t * 0.15) * 6;
+			const band = sideBand(leaf.side);
+			let x = leaf.baseX + sway + flutter * leaf.glide + shear * leaf.sign + breeze;
+			if (band.ok) x = clamp(x, band.a, band.b);
+			const half = leaf.size * 0.5;
+			const tilt = flutter * (leaf.kind === "seed" ? 0.35 : 0.85);
+			const rz = ((leaf.spin + tilt) * 180) / Math.PI;
+			const rx = flutter * (leaf.kind === "seed" ? 10 : 28);
+			const ry = Math.sin(t * leaf.f2 + leaf.phase) * (leaf.kind === "seed" ? 8 : 15);
+			leaf.el.style.transform = `translate3d(${(x - half).toFixed(1)}px,${(leaf.y - half).toFixed(1)}px,0) rotate(${rz.toFixed(2)}deg) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg)`;
+		};
+
+		const spawn = (leaf: Leaf, fromTop: boolean) => {
+			if (!bands.okLeft && !bands.okRight) return;
+			const spot = pickCorridor(leaf.index, leaf.burst);
+			leaf.side = spot.side;
+			leaf.baseX = spot.baseX;
+			leaf.room = spot.room;
+			leaf.glide = spot.glide;
+			leaf.y = fromTop ? rand(-leaf.size - 36, -12) : rand(window.innerHeight * 0.08, window.innerHeight * 0.78);
+			leaf.spin = rand(0, Math.PI * 2);
+			leaf.boost = leaf.burst ? rand(26, 46) : 0;
+			leaf.alive = true;
+			leaf.wait = 0;
+			paint(leaf, performance.now() / 1000, 0);
+			leaf.el.classList.remove("is-resting");
+		};
+
+		const rosterCount = () => {
+			if (current === "off" || (!bands.okLeft && !bands.okRight)) return 0;
+			if (bands.tight) return TIGHT_COUNT;
+			return mobileMq.matches ? MOBILE_COUNT : DESKTOP_COUNT;
+		};
+
+		const applyRoster = () => {
+			const n = rosterCount();
+			for (let i = 0; i < leaves.length; i++) {
+				const leaf = leaves[i];
+				if (leaf.burst) continue;
+				const on = i < n;
+				leaf.enabled = on;
+				if (!on && leaf.alive) rest(leaf, true);
+			}
+		};
+
+		const fitSizes = () => {
+			const compact = mobileMq.matches || bands.tight;
+			const cap = compact ? 15 : 22;
+			const scale = compact ? 0.78 : 1;
+			for (const leaf of leaves) {
+				leaf.size = clamp(leaf.baseSize * scale, compact ? 11 : 12, cap);
+				leaf.el.style.setProperty("--s", `${leaf.size.toFixed(1)}px`);
+			}
+		};
+
+		const measure = () => {
+			const vw = window.innerWidth;
+			const pad = vw <= 768 ? 8 : 16;
+			let contentLeft = vw;
+			let contentRight = 0;
+			let found = false;
+			for (const sel of ["header", "main"]) {
+				const el = document.querySelector(sel);
+				if (!(el instanceof HTMLElement)) continue;
+				const rect = el.getBoundingClientRect();
+				if (rect.width < 120 || rect.height < 16) continue;
+				contentLeft = found ? Math.min(contentLeft, rect.left) : rect.left;
+				contentRight = found ? Math.max(contentRight, rect.right) : rect.right;
+				found = true;
+			}
+			if (!found) {
+				const content = Math.min(1000, vw - 32);
+				contentLeft = (vw - content) / 2;
+				contentRight = contentLeft + content;
+			}
+			let railRight = 0;
+			const rail = document.querySelector(".zone-rail");
+			if (rail instanceof HTMLElement) {
+				const rect = rail.getBoundingClientRect();
+				if (rect.width > 24 && rect.right > 16 && rect.left < vw * 0.45) railRight = rect.right;
+			}
+			const left0 = Math.max(6, railRight > 0 ? railRight + 8 : 6);
+			const left1 = contentLeft - pad;
+			const right0 = contentRight + pad;
+			const right1 = vw - 6;
+			bands.okLeft = left1 - left0 >= 10;
+			bands.okRight = right1 - right0 >= 10;
+			bands.tight = !bands.okLeft && !bands.okRight;
+			if (!bands.tight) {
+				bands.left0 = left0;
+				bands.left1 = left1;
+				bands.right0 = right0;
+				bands.right1 = right1;
+			} else {
+				const edge = 12;
+				const gapAfterRail = contentLeft - Math.max(railRight, 0);
+				if (railRight > 20 && gapAfterRail < 28) {
+					bands.okLeft = false;
+				} else {
+					bands.left0 = 6;
+					bands.left1 = Math.min(contentLeft - 6, 6 + edge);
+					bands.okLeft = bands.left1 - bands.left0 >= 8;
+				}
+				bands.right1 = vw - 5;
+				bands.right0 = Math.max(vw - 5 - edge, contentRight + 2);
+				if (bands.right1 - bands.right0 < 8) {
+					bands.right0 = vw - 16;
+					bands.right1 = vw - 5;
+				}
+				bands.okRight = bands.right1 - bands.right0 >= 8;
+				bands.tight = true;
+			}
+			fitSizes();
+			applyRoster();
+			if (!placed) return;
+			for (const leaf of leaves) {
+				if (!leaf.alive) continue;
+				const band = sideBand(leaf.side);
+				if (!band.ok || leaf.baseX < band.a || leaf.baseX > band.b) {
+					const spot = pickCorridor(leaf.index, leaf.burst);
+					leaf.side = spot.side;
+					leaf.baseX = spot.baseX;
+					leaf.room = spot.room;
+					leaf.glide = spot.glide;
+				}
+			}
+		};
+
+		const stop = () => {
+			running = false;
+			if (raf) cancelAnimationFrame(raf);
+			raf = 0;
+			last = 0;
+		};
+
+		const frame = (now: number) => {
+			raf = requestAnimationFrame(frame);
+			if (!root.isConnected) {
+				stop();
+				return;
+			}
+			if (!last) {
+				last = now;
+				prevScroll = window.scrollY;
+				return;
+			}
+			const dt = Math.min(0.034, (now - last) / 1000);
+			last = now;
+			if (dt <= 0) return;
+			if (document.documentElement.classList.contains("is-garden-vt-active")) {
+				prevScroll = window.scrollY;
+				return;
+			}
+			const sy = window.scrollY;
+			const dy = sy - prevScroll;
+			prevScroll = sy;
+			const inst = clamp(dy / dt, -1600, 1600);
+			const target = clamp(inst * 0.2, -32, 78);
+			const pull = Math.abs(dy) > 0.5 ? 3 : 1.25;
+			const k = Math.min(1, dt * pull);
+			gust += (target - gust) * k;
+			shear += (clamp(inst * 0.012, -14, 14) - shear) * k;
+			const t = now / 1000;
+			const viewH = window.innerHeight;
+			for (let i = 0; i < leaves.length; i++) {
+				const leaf = leaves[i];
+				if (!leaf.alive) {
+					if (!leaf.enabled || !leaf.respawn) continue;
+					leaf.wait -= dt;
+					if (leaf.wait <= 0) spawn(leaf, true);
+					continue;
+				}
+				const flutter =
+					Math.sin(t * leaf.f1 + leaf.phase) * (0.55 + 0.45 * Math.sin(t * leaf.f2 + leaf.phase * 1.7));
+				const tilt = Math.abs(flutter);
+				const stall = leaf.kind === "seed" ? 0.84 + 0.16 * tilt : 0.56 + 0.44 * tilt;
+				leaf.boost *= Math.exp(-dt * 0.85);
+				leaf.y += (leaf.fall * stall + leaf.boost + gust) * dt;
+				leaf.spin += leaf.spinV * dt;
+				if (leaf.y > viewH + 36) {
+					rest(leaf, !leaf.respawn);
+					continue;
+				}
+				paint(leaf, t, flutter);
+			}
+		};
+
+		const start = () => {
+			if (running || reduced() || current === "off" || document.hidden) return;
+			running = true;
+			last = 0;
+			prevScroll = window.scrollY;
+			raf = requestAnimationFrame(frame);
+		};
+
+		const sync = () => {
+			current = zoneName();
+			root.dataset.zone = current;
+			measure();
+			if (current === "off" || reduced()) {
+				stop();
+				return;
+			}
+			if (!placed) {
+				placed = true;
+				for (const leaf of leaves) {
+					if (leaf.enabled) spawn(leaf, false);
+				}
+			} else {
+				for (const leaf of leaves) {
+					if (!leaf.burst && leaf.enabled && !leaf.alive && leaf.wait > 1e8) spawn(leaf, false);
+				}
+			}
+			if (document.hidden) stop();
+			else start();
+		};
+
+		const triggerLeafBurst = (count = 2) => {
+			if (reduced() || current === "off" || !placed) return;
+			const n = clamp(count, 0, BURST_MAX);
+			let spawned = 0;
+			for (const leaf of leaves) {
+				if (spawned >= n) break;
+				if (!leaf.burst || leaf.alive) continue;
+				leaf.enabled = true;
+				spawn(leaf, true);
+				leaf.y = rand(-leaf.size * 0.2, Math.min(36, window.innerHeight * 0.05));
+				paint(leaf, performance.now() / 1000, 0);
+				spawned++;
+			}
+			start();
+		};
+
+		host.triggerLeafBurst = triggerLeafBurst;
+		const api: LeafApi = { root, stop, sync };
+		host.__dwoLeaves = api;
+		if (!host.__dwoLeavesBound) {
+			host.__dwoLeavesBound = true;
+			document.addEventListener("astro:page-load", () => host.__dwoLeaves?.sync());
+			document.addEventListener("visibilitychange", () => {
+				const apiNow = host.__dwoLeaves;
+				if (!apiNow) return;
+				if (document.hidden) apiNow.stop();
+				else apiNow.sync();
+			});
+			window.addEventListener("resize", () => host.__dwoLeaves?.sync(), { passive: true });
+			reduceMq.addEventListener("change", () => host.__dwoLeaves?.sync());
+			mobileMq.addEventListener("change", () => host.__dwoLeaves?.sync());
+		}
+		sync();
+	}
+</script>
