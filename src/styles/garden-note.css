@@ -718,6 +718,168 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 	margin-top: 0.4em;
 }
 
+/* Right-edge reading ruler: short ticks for progress, longer ticks for headings. */
+.garden-note__body .note-toc {
+	position: fixed;
+	top: 50%;
+	right: 24px;
+	z-index: 8;
+	width: 42px;
+	margin: 0;
+	padding: 0;
+	transform: translateY(-50%);
+	background: transparent;
+	opacity: 1;
+}
+
+.garden-note__body .note-toc:hover,
+.garden-note__body .note-toc:focus-within {
+	opacity: 1;
+}
+
+.garden-note__body .note-toc[hidden] {
+	display: none;
+}
+
+.note-ruler__rail {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	justify-content: space-between;
+	height: min(52vh, 28rem);
+	padding: 0.2rem 0;
+}
+
+.note-ruler__tick {
+	display: block;
+	width: var(--tick-w, 8px);
+	height: 12px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	cursor: pointer;
+}
+
+.note-ruler__tick::before {
+	content: "";
+	display: block;
+	width: 100%;
+	height: 1.5px;
+	margin-top: 5px;
+	background: #8e969f;
+	transition: width 90ms ease, background-color 160ms ease;
+}
+
+.note-ruler__tick.is-h2 {
+	width: var(--tick-w, 13px);
+}
+
+.note-ruler__tick.is-h3 {
+	width: var(--tick-w, 11px);
+}
+
+.note-ruler__tick.is-h2::before,
+.note-ruler__tick.is-h3::before {
+	height: 2px;
+	background: #5f6770;
+}
+
+.note-ruler__tick.is-current {
+	width: var(--tick-w, 18px);
+}
+
+.note-ruler__tick.is-current::before {
+	height: 2px;
+	background: var(--note);
+}
+
+.note-ruler__tick.is-end::before {
+	background: color-mix(in srgb, var(--note) 72%, #1c1c1c 28%);
+}
+
+.note-ruler__tick:focus-visible {
+	outline: none;
+}
+
+.note-ruler__tick:focus-visible::before {
+	background: var(--note);
+}
+
+.note-ruler__card {
+	position: absolute;
+	right: calc(100% + 14px);
+	width: 15.5rem;
+	padding: 0.7rem 0.85rem 0.75rem;
+	border: 1px solid rgba(40, 44, 52, 0.1);
+	border-radius: 12px;
+	background: #fff;
+	box-shadow: 0 12px 32px rgba(40, 44, 52, 0.12);
+	transform: translateY(-50%);
+	pointer-events: none;
+}
+
+.note-ruler__card[hidden] {
+	display: none;
+}
+
+.note-ruler__meta,
+.note-ruler__title,
+.note-ruler__excerpt {
+	margin: 0;
+}
+
+.note-ruler__meta {
+	color: #5f6770;
+	font-family: "Cascadia Mono", "Cascadia Code", Consolas, monospace;
+	font-size: 11px;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.06em;
+}
+
+.note-ruler__title {
+	margin-top: 0.28rem;
+	color: #24272c;
+	font-size: 14px;
+	line-height: 1.45;
+}
+
+.note-ruler__excerpt {
+	display: -webkit-box;
+	margin-top: 0.28rem;
+	overflow: hidden;
+	color: #4e555e;
+	font-size: 12.5px;
+	line-height: 1.5;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.garden-note__body .note-toc,
+	.note-ruler__tick::before {
+		transition: none;
+	}
+}
+.garden-note__body :is(h2, h3)[id] {
+	scroll-margin-top: 1.5rem;
+}
+
+.garden-note__body .note-diagram svg {
+	max-width: 100%;
+	height: auto;
+}
+
+@media (max-width: 768px) {
+	.garden-note__body .note-diagram:has(> svg) {
+		overflow-x: auto;
+	}
+
+	.garden-note__body .note-diagram > svg {
+		min-width: 46rem;
+	}
+}
+
 /* Sibling leaves + one quiet index — axis already owns “go to Grow/Root” */
 .garden-note__trail {
 	margin-top: 3rem;

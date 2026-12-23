@@ -37,10 +37,10 @@ export const groupBySeries = <T extends SeriesNote>(notes: T[]) =>
 		.map(([name, items]) => ({
 			name,
 			notes: items.sort(
-				(a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title, "zh-CN"),
+				(a, b) => b.data.order - a.data.order || a.data.title.localeCompare(b.data.title, "zh-CN"),
 			),
 		}))
-		.sort((a, b) => a.notes[0].data.order - b.notes[0].data.order || a.name.localeCompare(b.name, "zh-CN"));
+		.sort((a, b) => b.notes[0].data.order - a.notes[0].data.order || a.name.localeCompare(b.name, "zh-CN"));
 
 /**
  * Title already naming the series ("microduckmini 机器鸭…") must not

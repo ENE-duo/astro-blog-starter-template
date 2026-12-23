@@ -265,7 +265,14 @@ const [root, sprout, grow] = ZONES;
 		setGardenVt("rail");
 		markGardenVtActive();
 		unlockGardenAudioSync();
-		playLifeTransitionSound(targetFromUrl(url));
+		const lifeTarget = targetFromUrl(url);
+		playLifeTransitionSound(lifeTarget);
+		(
+			window as Window & {
+				__dwoLeaves?: { gust?: (dir: "up" | "down" | "rail", target?: string) => void };
+				triggerLeafGust?: (dir: "up" | "down" | "rail", target?: string) => void;
+			}
+		).__dwoLeaves?.gust?.("rail", lifeTarget);
 		recoverStuckNavigation(stayPath, () => homeNavigating, abortHomeNavigate);
 		void Promise.resolve(navigate(url, { info: { gardenVt: "rail" } })).catch(abortHomeNavigate);
 	};

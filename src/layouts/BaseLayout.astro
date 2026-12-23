@@ -115,6 +115,26 @@ const { title, description, image } = Astro.props;
 				z-index: 1;
 			}
 
+			::view-transition-group(falling-leaves) {
+				animation: none;
+				z-index: 7;
+				pointer-events: none;
+			}
+			::view-transition-image-pair(falling-leaves) {
+				animation: none;
+				isolation: auto;
+			}
+			::view-transition-old(falling-leaves) {
+				display: none;
+				animation: none;
+			}
+			::view-transition-new(falling-leaves) {
+				animation: none;
+				mix-blend-mode: normal;
+				object-fit: none;
+				object-position: top left;
+			}
+
 			::view-transition-group(garden-manifesto) {
 				animation: none;
 				z-index: 5;

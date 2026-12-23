@@ -1,5 +1,6 @@
 ---
 import GardenFlora from "../components/GardenFlora.astro";
+import NoteRuler from "../components/NoteRuler.astro";
 import ZoneLayout from "./ZoneLayout.astro";
 import { ZONES, type ZoneSlug } from "../consts";
 import { uniqueHeadline } from "../lib/garden-note";
@@ -55,6 +56,7 @@ const mastDescItalic = !series;
 
 		<div class="garden-note__body">
 			<slot />
+			<nav class="note-toc" data-note-ruler aria-label="阅读进度"></nav>
 		</div>
 
 		{hasTrail && (
@@ -80,4 +82,5 @@ const mastDescItalic = !series;
 			</nav>
 		)}
 	</article>
+	<NoteRuler />
 </ZoneLayout>

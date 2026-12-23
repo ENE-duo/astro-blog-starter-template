@@ -11,7 +11,7 @@ export async function getStaticPaths() {
 			.filter((item) => item.data.project === series)
 			.sort(
 				(a, b) =>
-					a.data.order - b.data.order || a.data.title.localeCompare(b.data.title, "zh-CN"),
+					b.data.order - a.data.order || a.data.title.localeCompare(b.data.title, "zh-CN"),
 			);
 		const index = siblings.findIndex((item) => item.id === note.id);
 		const prevNote = index > 0 ? siblings[index - 1] : null;

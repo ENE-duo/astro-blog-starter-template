@@ -6,7 +6,7 @@ export async function getStaticPaths() {
 	/** Root 扁平列表：不按 series 分组，mast 与 /root/ 首页同款 */
 	const siblings = [...notes].sort(
 		(a, b) =>
-			a.data.order - b.data.order || a.data.title.localeCompare(b.data.title, "zh-CN"),
+			b.data.order - a.data.order || a.data.title.localeCompare(b.data.title, "zh-CN"),
 	);
 	return siblings.map((note, index) => {
 		const prevNote = index > 0 ? siblings[index - 1] : null;

@@ -375,7 +375,14 @@ const downHint =
 		markGardenVtActive();
 		/* Click-nav has gesture; wheel-nav relies on prior sticky unlock */
 		unlockGardenAudioSync();
-		playLifeTransitionSound(targetFromUrl(url));
+		const lifeTarget = targetFromUrl(url);
+		playLifeTransitionSound(lifeTarget);
+		(
+			window as Window & {
+				__dwoLeaves?: { gust?: (dir: GardenVtDir, target?: string) => void };
+				triggerLeafGust?: (dir: GardenVtDir, target?: string) => void;
+			}
+		).__dwoLeaves?.gust?.(dir, lifeTarget);
 		/* Keep bloom stroke at 100% through VT — don't publishCharge(0) yet */
 		sleepHints();
 		recoverStuckNavigation(stayPath, () => navigating, abortNavigate);

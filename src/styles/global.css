@@ -70,7 +70,6 @@ textarea,
 }
 main {
 	position: relative;
-	z-index: 1;
 	width: min(var(--page-width), calc(100% - 2 * var(--page-gutter)));
 	max-width: 100%;
 	margin-inline: auto;

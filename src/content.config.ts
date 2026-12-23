@@ -23,7 +23,7 @@ const grow = defineCollection({
 		title: z.string(),
 		description: z.string(),
 		project: z.string(),
-		/** Position inside its project; lower comes first. */
+		/** Position inside its project; higher is newer and comes first. */
 		order: z.number().default(100),
 		video: z.string().optional(),
 		poster: z.string().optional(),

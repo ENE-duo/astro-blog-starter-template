@@ -1,0 +1,266 @@
+<script>
+	const TICKS = 24;
+	const PEAK = 28;
+
+	const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+	const articleProgress = () => {
+		const note = document.querySelector(".garden-note");
+		if (!(note instanceof HTMLElement)) return 0;
+		const rect = note.getBoundingClientRect();
+		const span = rect.height - window.innerHeight;
+		if (span <= 0) return rect.top <= 0 ? 1 : 0;
+		return clamp(-rect.top / span, 0, 1);
+	};
+
+	const headingProgress = (heading) => {
+		const note = document.querySelector(".garden-note");
+		if (!(note instanceof HTMLElement)) return 0;
+		const noteTop = note.getBoundingClientRect().top + window.scrollY;
+		const y = heading.getBoundingClientRect().top + window.scrollY - noteTop;
+		return clamp(y / Math.max(1, note.offsetHeight), 0, 1);
+	};
+
+	const firstSentence = (heading) => {
+		let node = heading.nextElementSibling;
+		while (node && node.tagName !== "H2" && node.tagName !== "H3") {
+			if (node instanceof HTMLElement && (node.tagName === "P" || node.tagName === "OL" || node.tagName === "UL")) {
+				const source = node.tagName === "P" ? node : node.querySelector("li");
+				const text = source?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+				if (text) {
+					const end = text.search(/[。！？]/);
+					return end >= 0 ? text.slice(0, end + 1) : text;
+				}
+			}
+			node = node.nextElementSibling;
+		}
+		return "";
+	};
+
+	const scrollToProgress = (progress) => {
+		const note = document.querySelector(".garden-note");
+		if (!(note instanceof HTMLElement)) return;
+		const top = window.scrollY + note.getBoundingClientRect().top;
+		const span = Math.max(1, note.offsetHeight - window.innerHeight);
+		const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		window.scrollTo({ top: top + span * progress, behavior: reduce ? "auto" : "smooth" });
+	};
+
+	const bootNoteRuler = () => {
+		const toc = document.querySelector("[data-note-ruler]");
+		const body = document.querySelector(".garden-note__body");
+		if (!(toc instanceof HTMLElement) || !(body instanceof HTMLElement) || toc.dataset.ready) return;
+		toc.dataset.ready = "true";
+
+		const headings = [...body.querySelectorAll("h2, h3")].filter(
+			(node) => node instanceof HTMLElement,
+		);
+		if (headings.length < 2) {
+			toc.hidden = true;
+			return;
+		}
+		const usedIds = new Set(
+			headings.map((heading) => heading.id).filter(Boolean),
+		);
+		for (const heading of headings) {
+			if (heading.id) continue;
+			const base = heading.textContent?.trim().replace(/\s+/g, "-") || "section";
+			let id = base;
+			let n = 2;
+			while (usedIds.has(id) || document.getElementById(id)) id = `${base}-${n++}`;
+			heading.id = id;
+			usedIds.add(id);
+		}
+		const tickCount = Math.max(TICKS, headings.length);
+
+		const rail = document.createElement("div");
+		rail.className = "note-ruler__rail";
+		const card = document.createElement("div");
+		card.className = "note-ruler__card";
+		card.hidden = true;
+		card.innerHTML =
+			'<p class="note-ruler__meta"></p><p class="note-ruler__title"></p><p class="note-ruler__excerpt"></p>';
+		toc.replaceChildren(rail, card);
+
+		const anchors = new Array(tickCount).fill(null);
+		const taken = new Set();
+		for (const heading of headings) {
+			let index = Math.round(headingProgress(heading) * (tickCount - 1));
+			if (taken.has(index)) {
+				let found = -1;
+				for (let step = 1; step < tickCount; step += 1) {
+					if (index - step >= 0 && !taken.has(index - step)) {
+						found = index - step;
+						break;
+					}
+					if (index + step < tickCount && !taken.has(index + step)) {
+						found = index + step;
+						break;
+					}
+				}
+				if (found >= 0) index = found;
+			}
+			taken.add(index);
+			anchors[index] = heading;
+		}
+
+		const sectionAt = (progress) => {
+			let current = headings[0];
+			for (const heading of headings) {
+				if (headingProgress(heading) <= progress + 0.001) current = heading;
+			}
+			return current;
+		};
+
+		const ticks = anchors.map((heading, index) => {
+			const tick = document.createElement("button");
+			tick.type = "button";
+			tick.className = "note-ruler__tick";
+			if (heading?.tagName === "H2") tick.classList.add("is-h2");
+			if (heading?.tagName === "H3") tick.classList.add("is-h3");
+			tick.dataset.index = String(index);
+			const progress = index / (tickCount - 1);
+			const section = heading ?? sectionAt(progress);
+			tick.setAttribute(
+				"aria-label",
+				heading
+					? heading.textContent?.trim() || "章节"
+					: `阅读进度 ${Math.round(progress * 100)}%`,
+			);
+			tick.addEventListener("click", () => {
+				if (heading) {
+					const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+					heading.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+					return;
+				}
+				scrollToProgress(progress);
+			});
+			rail.append(tick);
+			return { tick, heading, section, progress };
+		});
+
+		const meta = card.querySelector(".note-ruler__meta");
+		const title = card.querySelector(".note-ruler__title");
+		const excerpt = card.querySelector(".note-ruler__excerpt");
+
+		const showCard = (index) => {
+			const item = ticks[index];
+			if (!item || !(meta instanceof HTMLElement) || !(title instanceof HTMLElement) || !(excerpt instanceof HTMLElement)) return;
+			const section = item.heading ?? item.section;
+			const order = String(headings.indexOf(section) + 1).padStart(2, "0");
+			meta.textContent = `${order}  ·  ${Math.round(item.progress * 100)}%`;
+			title.textContent = section.textContent?.trim() ?? "";
+			excerpt.textContent = firstSentence(section);
+			excerpt.hidden = !excerpt.textContent;
+			card.hidden = false;
+			const tickBox = item.tick.getBoundingClientRect();
+			const tocBox = toc.getBoundingClientRect();
+			card.style.top = `${Math.round(tickBox.top - tocBox.top + tickBox.height / 2)}px`;
+			const body = document.querySelector(".garden-note__body");
+			if (body instanceof HTMLElement) {
+				const room = tocBox.left - body.getBoundingClientRect().right - 26;
+				card.style.width = `${Math.round(Math.max(168, Math.min(248, room)))}px`;
+			}
+		};
+
+		const clearWave = () => {
+			for (const item of ticks) item.tick.style.removeProperty("--tick-w");
+			card.hidden = true;
+		};
+
+		const waveTo = (clientY) => {
+			const railBox = rail.getBoundingClientRect();
+			const ratio = clamp((clientY - railBox.top) / Math.max(1, railBox.height), 0, 1);
+			const peak = ratio * (tickCount - 1);
+			const nearest = Math.round(peak);
+			const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+			ticks.forEach((item, index) => {
+				const base = item.tick.classList.contains("is-current")
+					? 18
+					: item.tick.classList.contains("is-h2")
+						? 13
+						: item.tick.classList.contains("is-h3")
+							? 11
+							: 8;
+				if (reduce) {
+					item.tick.style.setProperty("--tick-w", `${index === nearest ? Math.max(base, 16) : base}px`);
+					return;
+				}
+				const distance = index - peak;
+				const stretch = (PEAK - base) * Math.exp(-(distance * distance) / (2 * 1.35 * 1.35));
+				item.tick.style.setProperty("--tick-w", `${(base + stretch).toFixed(2)}px`);
+			});
+			showCard(nearest);
+		};
+
+		const sync = () => {
+			const bodyBox = body.getBoundingClientRect();
+			const room = window.innerWidth - bodyBox.right;
+			toc.hidden = window.innerWidth < 1100 || room < 64;
+			const progress = articleProgress();
+			const current = Math.round(progress * (tickCount - 1));
+			ticks.forEach((item, index) => {
+				item.tick.classList.toggle("is-current", index === current);
+				item.tick.classList.toggle("is-end", progress >= 0.985 && index === tickCount - 1);
+			});
+		};
+
+		rail.addEventListener("pointermove", (event) => waveTo(event.clientY));
+		rail.addEventListener("pointerleave", clearWave);
+		rail.addEventListener("focusin", (event) => {
+			const tick = event.target instanceof Element ? event.target.closest(".note-ruler__tick") : null;
+			if (!(tick instanceof HTMLElement)) return;
+			showCard(Number(tick.dataset.index));
+		});
+		rail.addEventListener("focusout", (event) => {
+			if (event.relatedTarget instanceof Node && rail.contains(event.relatedTarget)) return;
+			clearWave();
+		});
+
+		sync();
+	};
+
+	if (!window.__noteRulerScroll) {
+		window.__noteRulerScroll = true;
+		let queued = 0;
+		const refresh = () => {
+			const toc = document.querySelector("[data-note-ruler]");
+			if (!(toc instanceof HTMLElement) || toc.hidden) return;
+			const body = document.querySelector(".garden-note__body");
+			if (!(body instanceof HTMLElement)) return;
+			const room = window.innerWidth - body.getBoundingClientRect().right;
+			toc.hidden = window.innerWidth < 1100 || room < 64;
+			const note = document.querySelector(".garden-note");
+			if (!(note instanceof HTMLElement)) return;
+			const rect = note.getBoundingClientRect();
+			const span = rect.height - window.innerHeight;
+			const progress = span <= 0 ? (rect.top <= 0 ? 1 : 0) : Math.min(1, Math.max(0, -rect.top / span));
+			const ticks = [...toc.querySelectorAll(".note-ruler__tick")];
+			const current = Math.round(progress * Math.max(0, ticks.length - 1));
+			ticks.forEach((tick, index) => {
+				tick.classList.toggle("is-current", index === current);
+				tick.classList.toggle("is-end", progress >= 0.985 && index === ticks.length - 1);
+			});
+		};
+		const queue = () => {
+			if (queued) return;
+			queued = requestAnimationFrame(() => {
+				queued = 0;
+				refresh();
+			});
+		};
+		window.addEventListener("scroll", queue, { passive: true });
+		window.addEventListener("resize", () => {
+			const toc = document.querySelector("[data-note-ruler]");
+			const body = document.querySelector(".garden-note__body");
+			if (toc instanceof HTMLElement && body instanceof HTMLElement) {
+				const room = window.innerWidth - body.getBoundingClientRect().right;
+				toc.hidden = window.innerWidth < 1100 || room < 64;
+			}
+			queue();
+		}, { passive: true });
+	}
+
+	bootNoteRuler();
+	document.addEventListener("astro:page-load", bootNoteRuler);
+</script>
