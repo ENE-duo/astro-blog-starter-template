@@ -37,16 +37,8 @@ export type ZoneFeedItem = {
 	empty?: boolean;
 };
 
-/** Latest 1–2 leaf updates hanging off each growth-tree node on the home page. */
-export const ZONE_FEEDS: Record<ZoneSlug, ReadonlyArray<ZoneFeedItem>> = {
-	grow: [
-		{
-			date: "2026.12",
-			title: "机器鸭Stand动作不稳定问题",
-			body: "刚站直时膝盖目标突然跳变，不是角度没给够。",
-			href: "/grow/microduck-fall-recovery/",
-		},
-	],
+/** Sprout leaves are editorial; Grow and Root leaves come from the latest notes. */
+export const ZONE_FEEDS = {
 	sprout: [
 		{
 			date: "2026.11",
@@ -61,11 +53,4 @@ export const ZONE_FEEDS: Record<ZoneSlug, ReadonlyArray<ZoneFeedItem>> = {
 			href: "/sprout/?section=work",
 		},
 	],
-	root: [
-		{
-			title: "低通与高通",
-			body: "一阶低通、高通的递推式，以及和 RC 电路怎么对应。",
-			href: "/root/lowpass-highpass/",
-		},
-	],
-};
+} as const;

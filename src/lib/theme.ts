@@ -6,10 +6,10 @@ export type ThemeId = (typeof THEME_IDS)[number];
 
 export const THEMES: { id: ThemeId; label: string; swatch: string }[] = [
 	{ id: "paper", label: "纸面", swatch: "#efe8dc" },
-	{ id: "moss", label: "苔绿", swatch: "#7d9a72" },
-	{ id: "clay", label: "陶土", swatch: "#c4896a" },
-	{ id: "tide", label: "潮汐", swatch: "#3d8fbf" },
-	{ id: "night", label: "夜园", swatch: "#1c2420" },
+	{ id: "moss", label: "苔绿", swatch: "#7a8924" },
+	{ id: "clay", label: "陶土", swatch: "#7b2e0b" },
+	{ id: "tide", label: "潮汐", swatch: "#0b3e76" },
+	{ id: "night", label: "夜黑", swatch: "#111111" },
 ];
 
 const THEME_SET = new Set<string>(THEME_IDS);
@@ -34,8 +34,42 @@ export function applyTheme(theme: ThemeId) {
 	root.style.colorScheme = theme === "night" ? "dark" : "light";
 }
 
+let themeSwitchTimer = 0;
+
+function markThemeSwitch() {
+	if (typeof window === "undefined") return;
+	if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+	const root = document.documentElement;
+	root.classList.add("theme-switching");
+	window.clearTimeout(themeSwitchTimer);
+	themeSwitchTimer = window.setTimeout(() => {
+		themeSwitchTimer = 0;
+		root.classList.remove("theme-switching");
+	}, 240);
+}
+
+function refreshThemeAccents() {
+	const zoneShell = document.querySelector<HTMLElement>("[data-zone-shell]");
+	const zone = zoneShell?.dataset.activeZone;
+	if (zoneShell && zone) zoneShell.style.setProperty("--zoneAccent", `var(--${zone}Accent)`);
+	document.querySelector<HTMLElement>(".garden")?.style.setProperty("--zoneAccent", "var(--seedAccent)");
+	const styles = getComputedStyle(document.documentElement);
+	const token = zone ? `--${zone}Accent` : "--seedAccent";
+	const tone = styles.getPropertyValue(token).trim();
+	if (!tone) return;
+	document.querySelectorAll<HTMLElement>(".axis-sap").forEach((sap) => {
+		sap.style.setProperty("--sap-accent", tone);
+	});
+	document.querySelectorAll<HTMLElement>("[data-growth-axis]").forEach((axis) => {
+		axis.style.setProperty("--activeAccent", tone);
+	});
+}
+
 export function persistTheme(theme: ThemeId) {
+	const previous = document.documentElement.getAttribute("data-theme");
+	if (previous && previous !== theme) markThemeSwitch();
 	applyTheme(theme);
+	refreshThemeAccents();
 	try {
 		localStorage.setItem(THEME_KEY, theme);
 	} catch {

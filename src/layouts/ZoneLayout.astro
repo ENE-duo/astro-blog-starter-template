@@ -258,8 +258,8 @@ const downHint =
 		if (originTone) {
 			nav.style.setProperty("--activeAccent", originTone);
 			sap?.style.setProperty("--sap-accent", originTone);
-			root.style.setProperty("--zoneAccent", originTone);
 		}
+		if (activeZone) root.style.setProperty("--zoneAccent", `var(--${activeZone}Accent)`);
 
 		if (chargingUp && upZone) {
 			pulseChargePair(nav, activeZone, upZone);
@@ -432,9 +432,9 @@ const downHint =
 		const root = shell();
 		if (!root) return;
 
-		baseZoneAccent =
-			root.style.getPropertyValue("--zoneAccent").trim() ||
-			getComputedStyle(root).getPropertyValue("--zoneAccent").trim();
+		const activeZone = root.dataset.activeZone || "";
+		if (activeZone) root.style.setProperty("--zoneAccent", `var(--${activeZone}Accent)`);
+		baseZoneAccent = activeZone ? `var(--${activeZone}Accent)` : "";
 
 		chromeAbort = new AbortController();
 		const { signal } = chromeAbort;

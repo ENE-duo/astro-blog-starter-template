@@ -1,6 +1,7 @@
 ---
+import { getCollection } from "astro:content";
 import GardenFlora from "./GardenFlora.astro";
-import { ZONES, ZONE_FEEDS, type ZoneSlug } from "../consts";
+import { ZONES, ZONE_FEEDS, type ZoneFeedItem, type ZoneSlug } from "../consts";
 
 interface Props {
 	mode?: "home" | "zone";
@@ -11,6 +12,26 @@ const { mode = "home", activeZone } = Astro.props;
 
 const axisOrder = [...ZONES].reverse(); // Grow → Sprout → Root (top to bottom)
 const showFlora = mode === "home";
+
+const latestNotes = (
+	notes: Array<{ id: string; data: { title: string; description: string; order: number } }>,
+	zone: "grow" | "root",
+	count: number,
+): ZoneFeedItem[] =>
+	[...notes]
+		.sort((a, b) => b.data.order - a.data.order || a.data.title.localeCompare(b.data.title, "zh-CN"))
+		.slice(0, count)
+		.map((note) => ({
+			title: note.data.title,
+			body: note.data.description,
+			href: `/${zone}/${note.id}/`,
+		}));
+
+const feedsByZone: Record<ZoneSlug, ReadonlyArray<ZoneFeedItem>> = {
+	grow: latestNotes(await getCollection("grow"), "grow", 2),
+	sprout: ZONE_FEEDS.sprout,
+	root: latestNotes(await getCollection("rootNotes"), "root", 1),
+};
 ---
 
 <nav
@@ -40,7 +61,7 @@ const showFlora = mode === "home";
 
 	{
 		axisOrder.map((zone) => {
-			const feeds = ZONE_FEEDS[zone.slug];
+			const feeds = feedsByZone[zone.slug];
 			const isActive = activeZone === zone.slug;
 			return (
 				<div
