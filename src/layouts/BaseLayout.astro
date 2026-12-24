@@ -12,7 +12,7 @@ const { title, description, image } = Astro.props;
 ---
 
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="paper">
 	<head>
 		<BaseHead title={title} description={description} image={image} />
 		<ClientRouter />
@@ -43,7 +43,7 @@ const { title, description, image } = Astro.props;
 			html:active-view-transition .floating-dock {
 				backdrop-filter: none !important;
 				-webkit-backdrop-filter: none !important;
-				background: rgb(255 255 255 / 0.94) !important;
+				background: var(--bg-elevated) !important;
 			}
 			html.is-garden-vt-active .axis-sap__core::after,
 			html.is-garden-vt-active .axis-sap__bloom,
@@ -73,7 +73,7 @@ const { title, description, image } = Astro.props;
 			::view-transition-old(root),
 			::view-transition-new(root) {
 				mix-blend-mode: normal;
-				background-color: #fff;
+				background-color: var(--bg);
 				height: 100%;
 				width: 100%;
 				object-fit: cover;
@@ -142,7 +142,7 @@ const { title, description, image } = Astro.props;
 			::view-transition-old(garden-manifesto),
 			::view-transition-new(garden-manifesto) {
 				mix-blend-mode: normal;
-				background-color: #fff;
+				background-color: var(--bg);
 				object-fit: none;
 				object-position: top left;
 				overflow: clip;
@@ -238,6 +238,8 @@ const { title, description, image } = Astro.props;
 		</style>
 		<script>
 			import "../lib/charge-sfx";
+			import { bindGardenMotion } from "../lib/garden-motion";
+			import { bindThemePickers, bootTheme, readStoredTheme } from "../lib/theme";
 			import {
 				clearGardenVt,
 				clearGardenVtActive,
@@ -299,6 +301,11 @@ const { title, description, image } = Astro.props;
 					e.info?.gardenVt ??
 					gardenNavDir(zoneFromPath(pathOf(e.from)), zoneFromPath(pathOf(e.to)));
 				stampVt(dir, e.newDocument);
+				if (e.newDocument?.documentElement) {
+					const theme = readStoredTheme();
+					e.newDocument.documentElement.setAttribute("data-theme", theme);
+					e.newDocument.documentElement.style.colorScheme = theme === "night" ? "dark" : "light";
+				}
 				markGardenVtActive();
 				lockGardenScroll();
 				releaseAfterVt(e.viewTransition);
@@ -335,7 +342,13 @@ const { title, description, image } = Astro.props;
 			/* Scroll unlock safety only — freeze/dir cleared by VT finished (avoids dual early unfreeze) */
 			document.addEventListener("astro:page-load", () => {
 				unlockGardenScroll();
+				bootTheme();
+				bindThemePickers();
+				bindGardenMotion();
 			});
+			bootTheme();
+			bindThemePickers();
+			bindGardenMotion();
 		</script>
 	</head>
 	<body>

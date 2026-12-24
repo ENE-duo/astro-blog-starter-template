@@ -32,17 +32,17 @@ const leafZone = zone === "other" ? "off" : zone;
 	@property --leaf-a {
 		syntax: "<color>";
 		inherits: true;
-		initial-value: #6a7a64;
+		initial-value: #6a6560;
 	}
 	@property --leaf-b {
 		syntax: "<color>";
 		inherits: true;
-		initial-value: #8d7362;
+		initial-value: #5a4338;
 	}
 	@property --leaf-c {
 		syntax: "<color>";
 		inherits: true;
-		initial-value: #6a8492;
+		initial-value: #2f86c4;
 	}
 
 	.falling-leaves {
@@ -60,26 +60,26 @@ const leafZone = zone === "other" ? "off" : zone;
 			--leaf-b 1.35s ease,
 			--leaf-c 1.35s ease;
 	}
-	/* seed / home — gray-green, pale husk, dusty blue */
+	/* Palettes follow theme zone accents so night/moss/clay stay coherent */
 	.falling-leaves[data-zone="home"] {
-		--leaf-a: #6a7a64;
-		--leaf-b: #8d7362;
-		--leaf-c: #6a8492;
+		--leaf-a: color-mix(in srgb, var(--sproutAccent) 55%, var(--seedAccent));
+		--leaf-b: var(--rootAccent);
+		--leaf-c: color-mix(in srgb, var(--growAccent) 62%, var(--seedAccent));
 	}
 	.falling-leaves[data-zone="root"] {
-		--leaf-a: #6b4e3e;
-		--leaf-b: #8d654c;
-		--leaf-c: #4e3c33;
+		--leaf-a: var(--rootAccent);
+		--leaf-b: color-mix(in srgb, var(--rootAccent) 72%, var(--sproutAccent));
+		--leaf-c: color-mix(in srgb, var(--rootAccent) 78%, var(--ink));
 	}
 	.falling-leaves[data-zone="sprout"] {
-		--leaf-a: #5b8a3e;
-		--leaf-b: #7eac58;
-		--leaf-c: #3e6c2e;
+		--leaf-a: var(--sproutAccent);
+		--leaf-b: color-mix(in srgb, var(--sproutAccent) 68%, var(--bg));
+		--leaf-c: color-mix(in srgb, var(--sproutAccent) 74%, var(--ink));
 	}
 	.falling-leaves[data-zone="grow"] {
-		--leaf-a: #3c8ec2;
-		--leaf-b: #6aadd2;
-		--leaf-c: #2d74a4;
+		--leaf-a: var(--growAccent);
+		--leaf-b: color-mix(in srgb, var(--growAccent) 62%, var(--bg));
+		--leaf-c: color-mix(in srgb, var(--growAccent) 76%, var(--ink));
 	}
 	.falling-leaves[data-zone="off"] {
 		visibility: hidden;

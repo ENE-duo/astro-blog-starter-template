@@ -5,16 +5,13 @@
  */
 
 :root {
-	--accent: #2337ff;
-	--accent-dark: #000d8a;
-	--black: 15, 18, 25;
-	--gray: 96, 115, 159;
-	--gray-light: 229, 233, 240;
-	--gray-dark: 34, 41, 57;
-	--gray-gradient: rgba(var(--gray-light), 50%), #fff;
-	--box-shadow:
-		0 2px 6px rgba(var(--gray), 25%), 0 8px 24px rgba(var(--gray), 33%),
-		0 16px 32px rgba(var(--gray), 33%);
+	--accent-dark: var(--ink);
+	--black: 47, 48, 48;
+	--gray: 111, 109, 104;
+	--gray-light: 228, 223, 214;
+	--gray-dark: 47, 48, 48;
+	--gray-gradient: color-mix(in srgb, var(--bg-soft) 50%, var(--bg));
+	--box-shadow: var(--shadow);
 	--page-width: 960px;
 	--page-gutter: 1.5rem;
 }
@@ -55,10 +52,10 @@ body {
 	margin: 0;
 	padding: 0;
 	text-align: left;
-	background: #fff;
+	background: var(--bg);
 	word-wrap: break-word;
 	overflow-wrap: break-word;
-	color: #2f3030;
+	color: var(--ink);
 	font-size: 1.1rem;
 	line-height: 1.75;
 	caret-color: transparent;
@@ -83,7 +80,7 @@ h4,
 h5,
 h6 {
 	margin: 0 0 0.5rem 0;
-	color: rgb(var(--black));
+	color: var(--ink);
 	line-height: 1.2;
 }
 h1 {
@@ -131,7 +128,7 @@ img {
 }
 code {
 	padding: 2px 5px;
-	background-color: rgb(var(--gray-light));
+	background-color: var(--code-bg);
 	border-radius: 2px;
 }
 pre {
@@ -149,7 +146,7 @@ blockquote {
 }
 hr {
 	border: none;
-	border-top: 1px solid rgb(var(--gray-light));
+	border-top: 1px solid var(--line);
 }
 @media (max-width: 768px) {
 	:root {
@@ -210,7 +207,7 @@ hr {
 	margin: 0;
 	max-width: min(36rem, calc(100% - 2rem));
 	padding: 0 0.75rem;
-	color: #a8a8a8;
+	color: var(--ink-faint);
 	font-size: 0.88rem;
 	font-weight: 500;
 	letter-spacing: 0.02em;
@@ -248,7 +245,7 @@ hr {
 	display: block;
 	width: 40px;
 	height: 40px;
-	color: var(--zoneAccent, #8a8a8a);
+	color: var(--zoneAccent, var(--seedAccent));
 	opacity: 0.28;
 	transition:
 		opacity 0.22s ease,
@@ -291,15 +288,15 @@ hr {
 	background: linear-gradient(
 		90deg,
 		transparent 0%,
-		var(--zoneAccent, #888) 18%,
-		var(--zoneAccent, #888) 82%,
+		var(--zoneAccent, var(--seedAccent)) 18%,
+		var(--zoneAccent, var(--seedAccent)) 82%,
 		transparent 100%
 	);
 	transform: scale3d(var(--charge, 0), 1, 1);
 	transform-origin: center;
 	backface-visibility: hidden;
 	/* Single soft glow — dual color-mix shadows were re-painted every charge tick */
-	box-shadow: 0 0 14px color-mix(in srgb, var(--zoneAccent, #888) 45%, transparent);
+	box-shadow: 0 0 14px color-mix(in srgb, var(--zoneAccent, var(--seedAccent)) 45%, transparent);
 	transition: transform 0.12s cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 @media (prefers-reduced-motion: reduce) {

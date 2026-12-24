@@ -49,7 +49,7 @@ const downHint =
 		data-down-url={downTarget}
 		data-up-zone={upZone}
 		data-down-zone={downZone}
-		style={`--zoneAccent: ${accent};`}
+		style={`--zoneAccent: var(--${activeZone}Accent);`}
 	>
 		<aside class="zone-rail" data-zone-rail aria-label="分区生长轴">
 			<GrowthAxis mode="zone" activeZone={activeZone} />
@@ -159,7 +159,7 @@ const downHint =
 	/** Resolved color for destination node (for sap + edge bar) */
 	const accentForZone = (nav: HTMLElement, zone: string) => {
 		const cs = getComputedStyle(nav);
-		if (zone === "seed") return cs.getPropertyValue("--seedAccent").trim() || "#8a8a8a";
+		if (zone === "seed") return cs.getPropertyValue("--seedAccent").trim();
 		if (zone === "grow" || zone === "sprout" || zone === "root") {
 			return cs.getPropertyValue(`--${zone}Accent`).trim() || cs.getPropertyValue("--activeAccent").trim();
 		}

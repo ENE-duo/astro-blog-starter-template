@@ -39,16 +39,16 @@ const mastDescItalic = !series;
 	accent={meta.accent}
 	hubHref={`/${zone}/`}
 >
-	<article class="garden-note" style={`--note: ${meta.accent}`}>
+	<article class="garden-note">
 		{/* 与分区页同一套 mast DOM + zone-mast.css，避免 VT 时标题/下划线下跳 */}
 		<header class="garden-note__mast">
-			<h1 class="zone-title" style={`color: ${meta.accent}`}>{mastTitle}</h1>
+			<h1 class="zone-title">{mastTitle}</h1>
 			{mastDesc && (
 				<p class:list={["zone-desc", mastDescItalic && "is-summary"]}>{mastDesc}</p>
 			)}
 			<div class="zone-rule-row" aria-hidden="true">
 				<hr class="zone-rule" />
-				<div class="zone-flora-mark" style={`color: ${meta.accent}`}>
+				<div class="zone-flora-mark">
 					<GardenFlora variant={zone} tone="watermark" />
 				</div>
 			</div>

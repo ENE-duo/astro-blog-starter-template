@@ -1,5 +1,6 @@
 ---
 import type { ZoneSlug } from "../consts";
+import ThemePicker from "./ThemePicker.astro";
 
 interface Props {
 	activeZone: ZoneSlug;
@@ -20,7 +21,7 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 	data-floating-dock
 	data-zone={activeZone}
 >
-	<a class="dock-home" href="/" data-astro-prefetch>
+	<a class="dock-home" href="/" data-astro-prefetch data-magnetic>
 		<span aria-hidden="true">⌂</span>
 		<span>Home</span>
 	</a>
@@ -29,14 +30,14 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 		{
 			hasSections ? (
 				<>
-					<button type="button" class="dock-step" data-dir="prev" aria-label="上一个板块">
+					<button type="button" class="dock-step" data-dir="prev" data-magnetic aria-label="上一个板块">
 						<span class="dock-step__glyph" aria-hidden="true">‹</span>
 					</button>
 					<span class="dock-label is-static">
 						<span data-dock-label>Chatting</span>
 						<span class="dock-page" data-dock-page>(1/{sections.length})</span>
 					</span>
-					<button type="button" class="dock-step" data-dir="next" aria-label="下一个板块">
+					<button type="button" class="dock-step" data-dir="next" data-magnetic aria-label="下一个板块">
 						<span class="dock-step__glyph" aria-hidden="true">›</span>
 					</button>
 				</>
@@ -44,6 +45,7 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 				<a
 					class="dock-hub"
 					href={hubHref}
+					data-magnetic
 					data-astro-prefetch
 					aria-label={`回到 ${zoneLabel}`}
 				>
@@ -63,11 +65,16 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 		type="button"
 		class="dock-lock"
 		data-axis-lock
+		data-magnetic
 		aria-pressed="false"
 		aria-label="收起左侧生长轴"
 	>
 		<span class="dock-lock__icon" aria-hidden="true">◧</span>
 	</button>
+
+	<div class="dock-themes">
+		<ThemePicker compact />
+	</div>
 </nav>
 
 <script>
@@ -207,10 +214,11 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 		gap: 0.55rem;
 		min-height: 3.15rem;
 		padding: 0.4rem 0.55rem 0.4rem 0.85rem;
-		border: 1px solid rgba(0, 0, 0, 0.06);
+		border: 1px solid var(--dock-line);
 		border-radius: 999px;
-		background: color-mix(in srgb, #fff 82%, transparent);
-		box-shadow: 0 8px 28px rgba(30, 30, 30, 0.08);
+		background: var(--dock-bg);
+		box-shadow: var(--shadow);
+		overflow: visible;
 		/* Slightly lighter blur — same frosted look, less overdraw under VT */
 		backdrop-filter: blur(10px);
 		-webkit-backdrop-filter: blur(10px);
@@ -226,7 +234,7 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 		padding: 0.35rem 0.55rem;
 		margin-inline: -0.3rem;
 		border-radius: 999px;
-		color: #555;
+		color: var(--ink-muted);
 		font-weight: 600;
 		text-decoration: none;
 		transition:
@@ -236,8 +244,8 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 	}
 	.dock-home:hover,
 	.dock-home:focus-visible {
-		color: #1f1f1f;
-		background: rgba(0, 0, 0, 0.055);
+		color: var(--ink);
+		background: var(--hover-fill);
 		transform: translateY(-1px);
 	}
 	.dock-mid {
@@ -250,8 +258,8 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 		align-self: stretch;
 		min-width: 4.75rem;
 		padding: 0 0.85rem;
-		border-left: 1px solid #e8e8e8;
-		border-right: 1px solid #e8e8e8;
+		border-left: 1px solid var(--line);
+		border-right: 1px solid var(--line);
 		box-sizing: border-box;
 	}
 	/* Sprout only: fixed mid width for ‹ Experience (n/3) › */
@@ -270,7 +278,7 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 		appearance: none;
 		border: 0;
 		background: transparent;
-		color: #555;
+		color: var(--ink-muted);
 		cursor: pointer;
 		font: inherit;
 		line-height: 1;
@@ -287,7 +295,7 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 		width: var(--dock-step);
 		height: var(--dock-step);
 		border-radius: 999px;
-		color: #5c5c5c;
+		color: var(--ink-muted);
 		font-size: 1.85rem;
 		font-weight: 600;
 	}
@@ -303,8 +311,8 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 	}
 	.dock-step:not(:disabled):hover,
 	.dock-step:not(:disabled):focus-visible {
-		color: #1f1f1f;
-		background: rgba(0, 0, 0, 0.055);
+		color: var(--ink);
+		background: var(--hover-fill);
 	}
 	.dock-step:not(:disabled):active .dock-step__glyph {
 		transform: translateY(-0.12em) scale(0.96);
@@ -319,7 +327,7 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 		padding: 0;
 		border-radius: 999px;
 		font-weight: 650;
-		color: #3f3f3f;
+		color: var(--ink);
 		white-space: nowrap;
 	}
 	.dock-label.is-static {
@@ -345,7 +353,7 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 		padding: 0 0.45rem 0 0.1rem;
 		border-radius: 999px;
 		gap: 0;
-		color: #3f3f3f;
+		color: var(--ink);
 		font-weight: 650;
 		line-height: 1;
 		text-decoration: none;
@@ -363,7 +371,7 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 		flex: none;
 		width: 1.35rem;
 		height: var(--dock-step);
-		color: #5c5c5c;
+		color: var(--ink-muted);
 		font-size: 1.85rem;
 		font-weight: 600;
 		line-height: 1;
@@ -376,7 +384,7 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 		line-height: 1;
 	}
 	.dock-hub.is-scrolling .dock-hub__step {
-		color: var(--zoneAccent, #3f3f3f);
+		color: var(--zoneAccent, var(--ink));
 	}
 	.dock-hub.is-nudge .dock-step__glyph {
 		animation: dock-hub-nudge 0.58s cubic-bezier(0.33, 1, 0.68, 1);
@@ -395,8 +403,8 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 	}
 	.dock-hub:hover,
 	.dock-hub:focus-visible {
-		color: var(--zoneAccent, #1f1f1f);
-		background: rgba(0, 0, 0, 0.055);
+		color: var(--zoneAccent, var(--ink));
+		background: var(--hover-fill);
 		transform: none;
 	}
 	.dock-hub:hover .dock-hub__step,
@@ -408,7 +416,7 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 		transform: translateY(-0.12em) translateX(-2px);
 	}
 	.dock-hub:focus-visible {
-		outline: 2px solid color-mix(in srgb, var(--zoneAccent, #333) 55%, transparent);
+		outline: 2px solid color-mix(in srgb, var(--zoneAccent, var(--ink)) 55%, transparent);
 		outline-offset: 2px;
 	}
 	@media (prefers-reduced-motion: reduce) {
@@ -422,7 +430,7 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 	}
 	.dock-page {
 		display: inline-block;
-		color: #9a9a9a;
+		color: var(--ink-faint);
 		font-weight: 500;
 		font-size: 0.82em;
 		line-height: 1;
@@ -435,24 +443,30 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 		height: 2.35rem;
 		margin-right: 0.1rem;
 		border-radius: 999px;
-		color: #6a6a6a;
+		color: var(--ink-muted);
 		font-size: 1.15rem;
 	}
 	.dock-lock:hover,
 	.dock-lock:focus-visible {
-		color: #222;
-		background: rgba(0, 0, 0, 0.055);
+		color: var(--ink);
+		background: var(--hover-fill);
 		transform: translateY(-1px);
 	}
 	.dock-lock.is-locked,
 	.dock-lock[aria-pressed="true"] {
-		color: #1f1f1f;
-		background: rgba(0, 0, 0, 0.08);
+		color: var(--ink);
+		background: color-mix(in srgb, var(--ink) 10%, transparent);
 	}
 	.dock-lock__icon {
 		display: block;
 		line-height: 1;
 		transition: transform 0.35s cubic-bezier(0.33, 1, 0.68, 1);
+	}
+	.dock-themes {
+		display: flex;
+		align-items: center;
+		padding: 0 0.2rem 0 0.45rem;
+		border-left: 1px solid var(--line);
 	}
 	.dock-lock.is-locked .dock-lock__icon {
 		transform: rotate(180deg);
@@ -460,7 +474,7 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 	.dock-home:focus-visible,
 	.dock-step:focus-visible,
 	.dock-lock:focus-visible {
-		outline: 2px solid #888;
+		outline: 2px solid var(--focus);
 		outline-offset: 3px;
 	}
 	@media (prefers-reduced-motion: reduce) {
@@ -473,8 +487,12 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 			transition: none;
 		}
 		.dock-home:hover,
-		.dock-lock:hover {
-			transform: none;
+		.dock-lock:hover,
+		.dock-home[data-magnetic],
+		.dock-lock[data-magnetic],
+		.dock-step[data-magnetic],
+		.dock-hub[data-magnetic] {
+			transform: none !important;
 		}
 		.dock-step:not(:disabled):active .dock-step__glyph {
 			transform: translateY(-0.12em);
@@ -505,6 +523,9 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 		.dock-home {
 			padding: 0.22rem 0.32rem;
 			gap: 0.2rem;
+		}
+		.dock-themes {
+			padding: 0 0.08rem 0 0.28rem;
 		}
 		.dock-page {
 			font-size: 0.75em;

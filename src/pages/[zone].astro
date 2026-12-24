@@ -19,7 +19,6 @@ const isRoot = zone.slug === "root";
 const growProjects = isGrow ? groupBySeries(await getCollection("grow")) : [];
 const rootSeries = isRoot ? groupBySeries(await getCollection("rootNotes")) : [];
 
-const sproutAccent = ZONES.find((item) => item.slug === "sprout")!.accent;
 const floraVariant = zone.slug as ZoneSlug;
 
 const emptyCopy: Record<ZoneSlug, string> = {
@@ -43,11 +42,11 @@ const sproutSections = [
 	sections={isSprout ? [...sproutSections] : undefined}
 >
 	<article class="zone">
-		<h1 class="zone-title" style={`color: ${zone.accent}`}>{zone.title}</h1>
+		<h1 class="zone-title">{zone.title}</h1>
 		<p class="zone-desc">{zone.blurb}</p>
 		<div class="zone-rule-row" aria-hidden="true">
 			<hr class="zone-rule" />
-			<div class="zone-flora-mark" style={`color: ${zone.accent}`}>
+			<div class="zone-flora-mark">
 				<GardenFlora variant={floraVariant} tone="watermark" />
 			</div>
 		</div>
@@ -394,7 +393,7 @@ const sproutSections = [
 					<div class="zone-empty">
 						<p class="zone-empty__text">
 							{emptyCopy[floraVariant].split("Sprout")[0]}
-							<a href="/sprout/" style={`color: ${sproutAccent}`}>Sprout</a>
+							<a href="/sprout/" class="zone-empty__link">Sprout</a>
 							{emptyCopy[floraVariant].split("Sprout")[1] ?? ""}
 						</p>
 					</div>
@@ -588,19 +587,22 @@ const sproutSections = [
 	)
 }
 
-<style define:vars={{ sproutAccent, zoneAccent: zone.accent }}>
+<style>
 	.zone-empty {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 1rem;
 		margin: 0.35rem 0 0;
-		color: #767676;
+		color: var(--ink-muted);
 		font-size: 1em;
 	}
 	.zone-empty__text {
 		margin: 0;
 		line-height: 1.7;
+	}
+	.zone-empty__link {
+		color: var(--sproutAccent);
 	}
 	@media (max-width: 768px) {
 		.zone-empty {
@@ -642,7 +644,7 @@ const sproutSections = [
 	.chat-about {
 		margin: 0 0 1.25rem;
 		padding: 0;
-		color: #767676;
+		color: var(--ink-muted);
 		font-size: 1em;
 		line-height: 1.75;
 	}
@@ -654,22 +656,22 @@ const sproutSections = [
 		border: 0;
 	}
 	.chat-rule--solid {
-		border-top: 1px solid #eaeaea;
+		border-top: 1px solid var(--line);
 	}
 	.chat-rule--dashed {
 		margin: 1.25rem 0;
-		border-top: 1px dashed #e6e6e6;
+		border-top: 1px dashed var(--line);
 	}
 	.chat-update .chat-date.chat-update__date {
 		display: inline-block;
 		margin: 0 0 0.35em;
 		margin-left: 0;
-		color: #767676;
+		color: var(--ink-muted);
 		font-size: 1em;
 	}
 	.chat-note .chat-update__text {
 		margin: 0 0 0.65em;
-		color: rgb(var(--black));
+		color: var(--ink);
 		font-weight: 400;
 	}
 	.chat-note .chat-update__action {
@@ -684,14 +686,14 @@ const sproutSections = [
 		flex-wrap: wrap;
 		gap: 0.35rem 0.85rem;
 		margin: 0 0 0.85em;
-		color: #767676;
+		color: var(--ink-muted);
 		font-size: 0.95em;
 		font-style: italic;
 		line-height: 1.75;
 	}
 	.chat-note .chat-update__caption {
 		margin: 0.45em 0 0;
-		color: #9a9a9a;
+		color: var(--ink-faint);
 		font-size: 0.9em;
 		font-style: italic;
 		line-height: 1.55;
@@ -702,23 +704,23 @@ const sproutSections = [
 	}
 	/* Sprout link styles live in garden-note.css */
 	.chat-note {
-		color: #2f3030;
+		color: var(--ink);
 		font-size: 1em;
 		line-height: 1.75;
 	}
 	.chat-note.is-concert,
 	.chat-note.is-concert h2,
 	.chat-note.is-concert .vx-album-toggle {
-		color: #E07A9C;
+		color: color-mix(in srgb, #E07A9C 82%, var(--ink) 18%);
 	}
 	.chat-note.is-concert .chat-dot {
 		background: #E07A9C;
 	}
 	.chat-note.is-concert .vx-album-toggle {
-		background: color-mix(in srgb, #E07A9C 18%, #fff 82%);
+		background: color-mix(in srgb, #E07A9C 18%, var(--bg) 82%);
 	}
 	.chat-note.is-concert .vx-album-toggle:hover {
-		background: color-mix(in srgb, #E07A9C 28%, #fff 72%);
+		background: color-mix(in srgb, #E07A9C 28%, var(--bg) 72%);
 	}
 	.chat-date {
 		margin-left: auto;
@@ -728,7 +730,7 @@ const sproutSections = [
 		white-space: nowrap;
 	}
 	.chat-note.is-concert .chat-date {
-		color: #E07A9C;
+		color: color-mix(in srgb, #E07A9C 82%, var(--ink) 18%);
 	}
 	.concert-entry {
 		margin: 0 0 1.15em;
@@ -753,14 +755,14 @@ const sproutSections = [
 		margin: 0;
 		font-size: 1em;
 		line-height: 1.75;
-		color: color-mix(in srgb, #E07A9C 62%, #fff 38%);
+		color: color-mix(in srgb, #E07A9C 62%, var(--bg) 38%);
 	}
 	.chat-note.is-concert .concert-entry__desc {
 		margin: 0;
 		font-style: italic;
 		font-size: 1em;
 		line-height: 1.75;
-		color: #E07A9C;
+		color: color-mix(in srgb, #E07A9C 82%, var(--ink) 18%);
 	}
 	.work-entry {
 		margin: 0 0 1.5em;
@@ -782,7 +784,7 @@ const sproutSections = [
 		gap: 1rem;
 	}
 	.work-entry__head .chat-date {
-		color: #767676;
+		color: var(--ink-muted);
 		font-size: 1em;
 	}
 	.work-entry__title {
@@ -792,7 +794,7 @@ const sproutSections = [
 	.chat-note .work-entry__lead {
 		margin: 0;
 		font-style: italic;
-		color: #767676;
+		color: var(--ink-muted);
 	}
 	.chat-note .work-entry__sub {
 		margin-top: 0.25em;
@@ -806,11 +808,11 @@ const sproutSections = [
 		margin: 0;
 	}
 	.work-flow__step {
-		color: rgb(var(--black));
+		color: var(--ink);
 		white-space: nowrap;
 	}
 	.work-flow__arrow {
-		color: #b5b5b5;
+		color: var(--ink-faint);
 	}
 	.work-entry__notes {
 		display: flex;
@@ -818,14 +820,14 @@ const sproutSections = [
 		align-items: baseline;
 		gap: 0.35rem 0.85rem;
 		margin: 1.15em 0 0;
-		color: #2f3030;
+		color: var(--ink);
 		font-size: 1em;
 		line-height: 1.75;
 	}
 	.work-entry__notes-label {
 		font-weight: 400;
 		font-style: italic;
-		color: #2f3030;
+		color: var(--ink);
 	}
 	.chat-note p {
 		margin: 0 0 1.5em;
@@ -876,8 +878,8 @@ const sproutSections = [
 		padding: 0.28rem 0.7rem;
 		border: 0;
 		border-radius: 999px;
-		background: #ececec;
-		color: #555;
+		background: var(--bg-soft);
+		color: var(--ink-muted);
 		font: inherit;
 		font-size: 0.82em;
 		line-height: 1.4;
@@ -885,7 +887,7 @@ const sproutSections = [
 		user-select: none;
 	}
 	.vx-album-toggle:hover {
-		background: #e2e2e2;
+		background: var(--line);
 	}
 	.vx-album-stack {
 		position: relative;
@@ -900,10 +902,10 @@ const sproutSections = [
 		width: min(100%, 17rem);
 		margin: 0;
 		overflow: hidden;
-		border: 1px solid rgba(0, 0, 0, 0.08);
+		border: 1px solid var(--dock-line);
 		border-radius: 0.55rem;
-		background: #fff;
-		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+		background: var(--bg-elevated);
+		box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent);
 		transform-origin: left center;
 		transition:
 			transform 0.34s ease,
@@ -969,7 +971,7 @@ const sproutSections = [
 		align-items: center;
 		gap: 0.55rem;
 		margin: 2.6rem 0 1.15em;
-		color: #2f3030;
+		color: var(--ink);
 		font-size: 1.1em;
 		font-weight: 700;
 		letter-spacing: 0.02em;

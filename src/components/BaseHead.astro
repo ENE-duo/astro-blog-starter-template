@@ -1,6 +1,7 @@
 ---
 // Import the global.css file here so that it is included on
 // all pages through the use of the <BaseHead /> component.
+import "../styles/themes.css";
 import "../styles/global.css";
 
 interface Props {
@@ -16,6 +17,19 @@ const { title, description, image = "/avatar.jpg" } = Astro.props;
 
 <!-- Global Metadata -->
 <meta charset="utf-8" />
+<script is:inline>
+	(function () {
+		try {
+			var t = localStorage.getItem("dwo-theme");
+			if (t !== "paper" && t !== "moss" && t !== "clay" && t !== "tide" && t !== "night") t = "paper";
+			var root = document.documentElement;
+			root.setAttribute("data-theme", t);
+			root.style.colorScheme = t === "night" ? "dark" : "light";
+		} catch (e) {
+			document.documentElement.setAttribute("data-theme", "paper");
+		}
+	})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <link rel="icon" type="image/jpeg" href="/avatar.jpg" />
 <link rel="preconnect" href="https://cdn.jsdmirror.com" crossorigin />

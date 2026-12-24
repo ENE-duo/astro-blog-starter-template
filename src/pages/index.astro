@@ -12,7 +12,7 @@ const [root, sprout, grow] = ZONES;
 		class="home-shell"
 		data-home-shell
 		data-up-url="/root/"
-		style={`--zoneAccent: #8a8a8a;`}
+		style={`--zoneAccent: var(--seedAccent);`}
 	>
 		<p class="overscroll-hint overscroll-hint--top">
 			<span class="overscroll-hint__text">继续向上，扎进学术根基 Root ↑</span>
@@ -45,27 +45,28 @@ const [root, sprout, grow] = ZONES;
 					</div>
 
 					<div class="motto-wrap">
-						<p class="motto">
-							Take <a
-								class="zone-link zone-root"
+						<p class="motto" data-motto>
+							<span class="motto-word">Take</span>
+							<a
+								class="zone-link zone-root motto-word tip"
 								href="/root/"
 								data-zone="root"
 								data-tip={root.tip}
-								title={root.tip}
-								data-astro-prefetch="hover">root</a>,
+								data-astro-prefetch="hover">root<span data-tip aria-hidden="true">{root.tip}</span></a>,
 							<a
-								class="zone-link zone-sprout"
+								class="zone-link zone-sprout motto-word tip"
 								href="/sprout/"
 								data-zone="sprout"
 								data-tip={sprout.tip}
-								title={sprout.tip}
-								data-astro-prefetch="hover">sprout</a>, and then <a
-								class="zone-link zone-grow"
+								data-astro-prefetch="hover">sprout<span data-tip aria-hidden="true">{sprout.tip}</span></a>,
+							<span class="motto-word">and then</span>
+							<a
+								class="zone-link zone-grow motto-word tip"
 								href="/grow/"
 								data-zone="grow"
 								data-tip={grow.tip}
-								title={grow.tip}
-								data-astro-prefetch="hover">grow</a> wildly
+								data-astro-prefetch="hover">grow<span data-tip aria-hidden="true">{grow.tip}</span></a>
+							<span class="motto-word">wildly</span>
 						</p>
 						<p class="zone-hint" aria-live="polite"></p>
 					</div>
@@ -169,7 +170,7 @@ const [root, sprout, grow] = ZONES;
 		sap?.style.setProperty("--sap-up", upStr);
 		nav.style.setProperty("--charge", chargeStr);
 
-		const seedTone = getComputedStyle(nav).getPropertyValue("--seedAccent").trim() || "#8a8a8a";
+		const seedTone = getComputedStyle(nav).getPropertyValue("--seedAccent").trim();
 		const rootTone = getComputedStyle(nav).getPropertyValue("--rootAccent").trim() || seedTone;
 		const tone = charging ? rootTone : seedTone;
 		sap?.style.setProperty("--sap-accent", tone);
@@ -564,7 +565,7 @@ const [root, sprout, grow] = ZONES;
 	document.addEventListener("astro:page-load", syncAudioHint);
 </script>
 
-<style define:vars={{ rootAccent: root.accent, sproutAccent: sprout.accent, growAccent: grow.accent }}>
+<style>
 	.garden {
 		--garden-width: 1000px;
 		width: min(var(--garden-width), calc(100% - 2 * var(--page-gutter)));
@@ -574,10 +575,10 @@ const [root, sprout, grow] = ZONES;
 	}
 	.garden-grid {
 		display: grid;
-		/* More left weight so the 3-line verse keeps one sentence per line */
-		grid-template-columns: minmax(0, 6.2fr) minmax(0, 3.8fr);
+		/* Keep the original canvas; the axis only takes the tree width and sits on the right. */
+		grid-template-columns: minmax(0, 1fr) max-content;
 		align-items: center;
-		gap: clamp(0.9rem, 1.8vw, 1.35rem);
+		gap: clamp(1.15rem, 1.5vw, 1.4rem);
 		min-height: min(62vh, 560px);
 	}
 	.manifesto {
@@ -611,19 +612,19 @@ const [root, sprout, grow] = ZONES;
 	}
 	.manifesto-identity small {
 		margin-top: 0.2rem;
-		color: #555555;
+		color: var(--ink-muted);
 		font-size: 1.1rem;
 		line-height: 1.4;
 	}
 	.manifesto-copy .lead {
 		margin: 0;
-		color: #333333;
+		color: var(--ink);
 		font-size: 1.1rem;
 		line-height: 1.45;
 	}
 	.manifesto-copy p {
 		margin: 0;
-		color: #555555;
+		color: var(--ink-muted);
 		font-size: 1.1rem;
 		line-height: 1.45;
 	}
@@ -641,9 +642,10 @@ const [root, sprout, grow] = ZONES;
 	.garden-axis {
 		display: flex;
 		align-items: center;
-		justify-content: center;
+		justify-content: flex-end;
 		min-width: 0;
-		width: 100%;
+		width: max-content;
+		max-width: 100%;
 	}
 	.motto-wrap {
 		position: relative;
@@ -652,23 +654,46 @@ const [root, sprout, grow] = ZONES;
 	}
 	.motto {
 		margin: 0;
-		color: #333333;
+		color: var(--ink);
 		font-size: 27px;
 		font-weight: 700;
 		letter-spacing: 2px;
 		line-height: 1.7;
 		white-space: nowrap;
 	}
+	.motto-word {
+		display: inline-block;
+		opacity: 0;
+		transform: translateY(0.42em);
+	}
+	.motto.is-revealed .motto-word {
+		animation: motto-reveal 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+	}
+	.motto.is-revealed .motto-word:nth-child(1) { animation-delay: 0.02s; }
+	.motto.is-revealed .motto-word:nth-child(2) { animation-delay: 0.1s; }
+	.motto.is-revealed .motto-word:nth-child(3) { animation-delay: 0.18s; }
+	.motto.is-revealed .motto-word:nth-child(4) { animation-delay: 0.26s; }
+	.motto.is-revealed .motto-word:nth-child(5) { animation-delay: 0.34s; }
+	.motto.is-revealed .motto-word:nth-child(6) { animation-delay: 0.42s; }
+	@keyframes motto-reveal {
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+	.zone-link.tip {
+		position: relative;
+	}
 	.zone-link {
 		display: inline-block;
 		padding: 0;
 		border-radius: 0;
-		color: #6b6b6b;
+		color: var(--ink-muted);
 		background: transparent;
 		text-decoration: underline;
 		text-decoration-skip-ink: none;
 		text-decoration-style: dotted;
-		text-decoration-color: #c7c7c7;
+		text-decoration-color: var(--line-strong);
 		text-underline-offset: 8px;
 		text-decoration-thickness: 1.5px;
 		cursor: pointer;
@@ -748,7 +773,7 @@ const [root, sprout, grow] = ZONES;
 		right: 0;
 		top: calc(100% + 8px);
 		margin: 0;
-		color: #555555;
+		color: var(--ink-muted);
 		font-size: 1em;
 		font-weight: 400;
 		letter-spacing: 0.5px;
@@ -774,6 +799,12 @@ const [root, sprout, grow] = ZONES;
 		color: var(--growAccent);
 	}
 	@media (prefers-reduced-motion: reduce) {
+		.motto-word,
+		.motto.is-revealed .motto-word {
+			opacity: 1;
+			transform: none;
+			animation: none;
+		}
 		.zone-link {
 			transition: none;
 		}
@@ -783,6 +814,23 @@ const [root, sprout, grow] = ZONES;
 		.zone-link.is-lit {
 			transform: none;
 			filter: none;
+		}
+	}
+	@media (max-width: 980px) {
+		.garden-grid {
+			grid-template-columns: 1fr;
+			align-items: start;
+			gap: 1.35rem;
+			min-height: 0;
+		}
+		.manifesto-verse span,
+		.motto {
+			white-space: normal;
+		}
+		.garden-axis {
+			justify-content: center;
+			width: 100%;
+			padding-inline: 0.15rem;
 		}
 	}
 	@media (max-width: 860px) {
@@ -824,6 +872,7 @@ const [root, sprout, grow] = ZONES;
 		}
 		.garden-axis {
 			justify-content: center;
+			width: 100%;
 			padding-inline: 0.15rem;
 		}
 		.motto-wrap {

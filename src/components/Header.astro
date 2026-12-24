@@ -1,5 +1,6 @@
 ---
 import { ZONES } from "../consts";
+import ThemePicker from "./ThemePicker.astro";
 
 interface Props {
 	size?: "home" | "default";
@@ -20,12 +21,15 @@ const showZoneTabs = Boolean(activeZone);
 					<span class="status-location"><span class="status-dot" aria-hidden="true"></span>Hangzhou · Embedded AI</span>
 					<p class="audio-hint" data-audio-hint hidden>轻点页面，唤醒声音</p>
 					<nav class="status-social" aria-label="外部主页链接">
+						<ThemePicker />
 						<a
-							class="status-link status-link--github"
+							class="status-link status-link--github tip"
 							href="https://github.com/ENE-duo"
 							target="_blank"
 							rel="noopener noreferrer"
+							data-magnetic
 							aria-label="GitHub">
+							<span data-tip aria-hidden="true">GitHub</span>
 							<svg aria-hidden="true" viewBox="0 0 16 16" width="18" height="18">
 								<path
 									fill="currentColor"
@@ -35,11 +39,13 @@ const showZoneTabs = Boolean(activeZone);
 							</svg>
 						</a>
 						<a
-							class="status-link status-link--bilibili"
+							class="status-link status-link--bilibili tip"
 							href="https://space.bilibili.com/286068383"
 							target="_blank"
 							rel="noopener noreferrer"
+							data-magnetic
 							aria-label="B站">
+							<span data-tip aria-hidden="true">B站</span>
 							<svg
 								aria-hidden="true"
 								viewBox="0 0 24 24"
@@ -58,11 +64,13 @@ const showZoneTabs = Boolean(activeZone);
 							</svg>
 						</a>
 						<a
-							class="status-link status-link--xhs"
+							class="status-link status-link--xhs tip"
 							href="https://www.xiaohongshu.com/user/profile/6725caeb000000001c018fd7?tab=note"
 							target="_blank"
 							rel="noopener noreferrer"
+							data-magnetic
 							aria-label="小红书">
+							<span data-tip aria-hidden="true">小红书</span>
 							<svg
 								aria-hidden="true"
 								viewBox="0 0 24 24"
@@ -141,7 +149,7 @@ const showZoneTabs = Boolean(activeZone);
 		width: 100%;
 		max-width: none;
 		margin: 0 0 1.1rem;
-		color: #8a8a8a;
+		color: var(--ink-muted);
 		font-size: 0.92em;
 		letter-spacing: 0.02em;
 	}
@@ -151,7 +159,7 @@ const showZoneTabs = Boolean(activeZone);
 		height: 0.4em;
 		margin-right: 0.55em;
 		border-radius: 50%;
-		background: #b5b5b5;
+		background: var(--ink-faint);
 		vertical-align: middle;
 	}
 	.audio-hint {
@@ -162,7 +170,7 @@ const showZoneTabs = Boolean(activeZone);
 		margin: 0;
 		padding: 0;
 		border: 0;
-		color: #9a9a9a;
+		color: var(--ink-faint);
 		font: inherit;
 		font-size: 0.95em;
 		font-weight: 400;
@@ -195,6 +203,14 @@ const showZoneTabs = Boolean(activeZone);
 		align-items: center;
 		gap: 0.95rem;
 	}
+	.status-social .theme-picker {
+		margin-right: 0.2rem;
+		padding-right: 0.85rem;
+		border-right: 1px solid var(--line);
+	}
+	.status-link.tip {
+		position: relative;
+	}
 	@media (prefers-reduced-motion: reduce) {
 		.audio-hint.is-blinking {
 			animation: none;
@@ -203,7 +219,7 @@ const showZoneTabs = Boolean(activeZone);
 	}
 	.status-link {
 		display: inline-flex;
-		color: #a8a8a8;
+		color: var(--ink-faint);
 		line-height: 0;
 		transition:
 			color 0.2s ease,
@@ -220,7 +236,7 @@ const showZoneTabs = Boolean(activeZone);
 	}
 	.status-link--github:hover,
 	.status-link--github:focus-visible {
-		color: #24292e;
+		color: var(--ink);
 	}
 	.status-link--bilibili:hover,
 	.status-link--bilibili:focus-visible {
@@ -235,7 +251,7 @@ const showZoneTabs = Boolean(activeZone);
 		max-width: none;
 		margin: 0 0 1.5rem;
 		border: 0;
-		border-top: 1.5px solid #ececec;
+		border-top: 1.5px solid var(--line);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.status-link {
@@ -277,7 +293,7 @@ const showZoneTabs = Boolean(activeZone);
 	}
 	.identity small {
 		margin-top: 0.15rem;
-		color: #767676;
+		color: var(--ink-muted);
 		font-size: 0.85em;
 		line-height: 1.4;
 	}
@@ -291,7 +307,7 @@ const showZoneTabs = Boolean(activeZone);
 		padding-right: 0;
 	}
 	.zone-tab {
-		color: #b0b0b0;
+		color: var(--ink-faint);
 		font-size: 0.98em;
 		font-weight: 600;
 		letter-spacing: 0.02em;
@@ -302,12 +318,12 @@ const showZoneTabs = Boolean(activeZone);
 	.zone-tab + .zone-tab::before {
 		content: "·";
 		margin-right: 0.55rem;
-		color: #d0d0d0;
+		color: var(--line-strong);
 		font-weight: 400;
 	}
 	.zone-tab:hover,
 	.zone-tab:focus-visible {
-		color: #777;
+		color: var(--ink-muted);
 	}
 	.zone-tab.is-active {
 		color: var(--zoneAccent);
@@ -339,6 +355,10 @@ const showZoneTabs = Boolean(activeZone);
 		}
 		.status-social {
 			gap: 0.7rem;
+		}
+		.status-social .theme-picker {
+			margin-right: 0;
+			padding-right: 0.55rem;
 		}
 		.status-rule {
 			margin-bottom: 1rem;

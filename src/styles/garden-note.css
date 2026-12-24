@@ -154,7 +154,7 @@ a.garden-ink:active {
 }
 
 .sprout-board .chat-note a:is(.chat-action, .work-demo-link) {
-	--exit: color-mix(in srgb, var(--sprout, var(--zoneAccent, currentColor)) 78%, #1a1a1a 22%);
+	--exit: color-mix(in srgb, var(--sprout, var(--zoneAccent, currentColor)) 78%, var(--ink) 22%);
 	display: inline-flex;
 	align-items: baseline;
 	gap: 0.48em;
@@ -206,7 +206,7 @@ a.garden-ink:active {
 .sprout-board .chat-note a:is(.chat-action, .work-demo-link):hover,
 .sprout-board .chat-note a:is(.chat-action, .work-demo-link):focus-visible {
 	opacity: 1;
-	color: color-mix(in srgb, var(--sprout, var(--zoneAccent, currentColor)) 62%, #000 38%);
+	color: color-mix(in srgb, var(--sprout, var(--zoneAccent, currentColor)) 62%, var(--ink) 38%);
 }
 
 .sprout-board .chat-note a:is(.chat-action, .work-demo-link):hover .chat-link__label,
@@ -280,7 +280,7 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 
 .garden-note-group__title {
 	margin: 0 0 1.1rem;
-	color: #2f3030;
+	color: var(--ink);
 	font-size: 1em;
 	font-weight: 700;
 	line-height: 1.75;
@@ -288,7 +288,7 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 }
 
 .garden-note-entry {
-	color: #2f3030;
+	color: var(--ink);
 	font-size: 1em;
 	line-height: 1.75;
 }
@@ -296,7 +296,7 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 .garden-note-entry + .garden-note-entry {
 	margin-top: 1.5em;
 	padding-top: 1.4em;
-	border-top: 1px dashed #e6e6e6;
+	border-top: 1px dashed var(--line);
 }
 
 .garden-note-entry__head {
@@ -330,7 +330,7 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 
 .garden-note-entry__summary {
 	margin: 0.25em 0 0 0.97rem;
-	color: #767676;
+	color: var(--ink-muted);
 	font-style: italic;
 }
 
@@ -344,7 +344,7 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 	gap: 0.4rem;
 	cursor: pointer;
 	list-style: none;
-	color: color-mix(in srgb, var(--note, #3d9ad9) 72%, #555);
+	color: color-mix(in srgb, var(--note, var(--growAccent)) 72%, var(--ink-muted));
 	font-size: 0.92em;
 	font-weight: 600;
 	line-height: 1.5;
@@ -381,7 +381,7 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 	height: auto;
 	margin: 0.65em 0 0;
 	border-radius: 8px;
-	background: #111;
+	background: var(--bg-soft);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -394,8 +394,8 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 
 /* —— Note article shell —— */
 .garden-note {
-	--note: var(--zoneAccent, #3d9ad9);
-	color: #2f3030;
+	--note: var(--zoneAccent, var(--growAccent));
+	color: var(--ink);
 	font-size: 1em;
 	line-height: 1.75;
 }
@@ -406,7 +406,7 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 
 .garden-note__body h2 {
 	margin: 2.2rem 0 0.75rem;
-	color: #2f3030;
+	color: var(--ink);
 	font-size: 1em;
 	font-weight: 700;
 	line-height: 1.75;
@@ -418,7 +418,7 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 
 .garden-note__body h3 {
 	margin: 1.6rem 0 0.6rem;
-	color: #2f3030;
+	color: var(--ink);
 	font-size: 1em;
 	font-weight: 700;
 	line-height: 1.75;
@@ -455,14 +455,14 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 .garden-note__body hr {
 	margin: 1.6rem 0;
 	border: 0;
-	border-top: 1px solid #eaeaea;
+	border-top: 1px solid var(--line);
 }
 
 .garden-note__body blockquote {
 	margin: 0 0 1.2em;
 	padding: 0.2em 0 0.2em 1em;
-	border-left: 3px solid color-mix(in srgb, var(--note) 45%, #fff 55%);
-	color: #555;
+	border-left: 3px solid color-mix(in srgb, var(--note) 45%, var(--bg) 55%);
+	color: var(--ink-muted);
 	font-size: 0.98em;
 }
 
@@ -485,7 +485,7 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 	padding: 0;
 	overflow-x: auto;
 	background: transparent !important;
-	color: #2f3030 !important;
+	color: var(--ink) !important;
 	font-size: 1em;
 	line-height: 1.75;
 	border-radius: 0;
@@ -508,7 +508,7 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 .garden-note__body th,
 .garden-note__body td {
 	padding: 0.5em 0.7em;
-	border: 1px solid #e6e6e6;
+	border: 1px solid var(--line);
 	vertical-align: top;
 	text-align: left;
 }
@@ -552,13 +552,13 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 	display: block;
 	width: 100%;
 	height: auto;
-	border: 1px solid #eeeeee;
+	border: 1px solid var(--line);
 	border-radius: 8px;
 }
 
 .garden-note__body .note-figure figcaption {
 	margin-top: 0.55em;
-	color: #767676;
+	color: var(--ink-muted);
 	font-size: 0.9em;
 	font-style: italic;
 	line-height: 1.6;
@@ -582,7 +582,7 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 
 .garden-note__body .dg-node {
 	padding: 0.35em 0.7em;
-	border: 1px solid #e6e6e6;
+	border: 1px solid var(--line);
 	border-radius: 6px;
 	background: transparent;
 	text-align: center;
@@ -597,7 +597,7 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 .garden-note__body .dg-node--key,
 .garden-note__body .dg-node--bad,
 .garden-note__body .dg-node--good {
-	border-color: #e6e6e6;
+	border-color: var(--line);
 	background: transparent;
 	font-weight: 400;
 }
@@ -647,7 +647,7 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 	flex-direction: column;
 	align-items: center;
 	padding: 0.15em 0;
-	color: #767676;
+	color: var(--ink-muted);
 	font-size: 0.92em;
 }
 
@@ -767,7 +767,7 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 	width: 100%;
 	height: 1.5px;
 	margin-top: 5px;
-	background: #8e969f;
+	background: var(--ink-faint);
 	transition: width 90ms ease, background-color 160ms ease;
 }
 
@@ -782,7 +782,7 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 .note-ruler__tick.is-h2::before,
 .note-ruler__tick.is-h3::before {
 	height: 2px;
-	background: #5f6770;
+	background: var(--ink-muted);
 }
 
 .note-ruler__tick.is-current {
@@ -795,7 +795,7 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 }
 
 .note-ruler__tick.is-end::before {
-	background: color-mix(in srgb, var(--note) 72%, #1c1c1c 28%);
+	background: color-mix(in srgb, var(--note) 72%, var(--ink) 28%);
 }
 
 .note-ruler__tick:focus-visible {
@@ -811,10 +811,10 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 	right: calc(100% + 14px);
 	width: 15.5rem;
 	padding: 0.7rem 0.85rem 0.75rem;
-	border: 1px solid rgba(40, 44, 52, 0.1);
+	border: 1px solid var(--line);
 	border-radius: 12px;
-	background: #fff;
-	box-shadow: 0 12px 32px rgba(40, 44, 52, 0.12);
+	background: var(--bg-elevated);
+	box-shadow: var(--shadow);
 	transform: translateY(-50%);
 	pointer-events: none;
 }
@@ -830,7 +830,7 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 }
 
 .note-ruler__meta {
-	color: #5f6770;
+	color: var(--ink-muted);
 	font-family: "Cascadia Mono", "Cascadia Code", Consolas, monospace;
 	font-size: 11px;
 	font-variant-numeric: tabular-nums;
@@ -839,7 +839,7 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 
 .note-ruler__title {
 	margin-top: 0.28rem;
-	color: #24272c;
+	color: var(--ink);
 	font-size: 14px;
 	line-height: 1.45;
 }
@@ -848,7 +848,7 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 	display: -webkit-box;
 	margin-top: 0.28rem;
 	overflow: hidden;
-	color: #4e555e;
+	color: var(--ink-muted);
 	font-size: 12.5px;
 	line-height: 1.5;
 	-webkit-box-orient: vertical;
@@ -884,7 +884,7 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 .garden-note__trail {
 	margin-top: 3rem;
 	padding-top: 1.5rem;
-	border-top: 1px solid #eee;
+	border-top: 1px solid var(--line);
 }
 
 .garden-note__siblings {
@@ -914,7 +914,7 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 }
 
 .garden-note__sibling-hint {
-	color: #9a9a9a;
+	color: var(--ink-faint);
 	font-size: 0.82em;
 	letter-spacing: 0.08em;
 }
@@ -929,7 +929,7 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 
 .garden-note__trail-alone {
 	margin: 0 0 1.1rem;
-	color: #9a9a9a;
+	color: var(--ink-faint);
 	font-size: 0.9em;
 	letter-spacing: 0.02em;
 }

@@ -1,0 +1,53 @@
+---
+import { THEMES } from "../lib/theme";
+
+interface Props {
+	compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
+---
+
+<div
+	class:list={["theme-picker", compact && "is-compact"]}
+	data-theme-picker
+	role="group"
+	aria-label="花园主题"
+>
+	{
+		THEMES.map((theme) => (
+			<button
+				type="button"
+				class="theme-dot tip"
+				data-theme-id={theme.id}
+				data-magnetic
+				aria-pressed="false"
+				aria-label={theme.label}
+				style={`--swatch: ${theme.swatch}`}
+			>
+				<span data-tip aria-hidden="true">{theme.label}</span>
+			</button>
+		))
+	}
+</div>
+
+<style>
+	.theme-picker.is-compact {
+		gap: 6px;
+		padding-inline: 0.15rem;
+	}
+	.theme-picker.is-compact .theme-dot {
+		width: 12px;
+		height: 12px;
+	}
+	.theme-picker.is-compact .tip > [data-tip] {
+		bottom: calc(100% + 10px);
+	}
+</style>
+
+<script>
+	import { bindThemePickers } from "../lib/theme";
+
+	bindThemePickers();
+	document.addEventListener("astro:page-load", bindThemePickers);
+</script>
