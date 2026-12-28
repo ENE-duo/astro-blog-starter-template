@@ -571,7 +571,7 @@ const [root, sprout, grow] = ZONES;
 		width: min(var(--garden-width), calc(100% - 2 * var(--page-gutter)));
 		padding-top: 0.35rem;
 		padding-bottom: 4rem;
-		font-family: "LXGW WenKai Screen", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+		font-family: "Atkinson", "LXGW WenKai Screen", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
 	}
 	.garden-grid {
 		display: grid;
@@ -606,6 +606,7 @@ const [root, sprout, grow] = ZONES;
 		display: block;
 	}
 	.manifesto-identity strong {
+		color: var(--display, var(--ink));
 		font-size: 32px;
 		font-weight: 650;
 		line-height: 1.3;
@@ -654,7 +655,7 @@ const [root, sprout, grow] = ZONES;
 	}
 	.motto {
 		margin: 0;
-		color: var(--ink);
+		color: var(--display, var(--ink));
 		font-size: 27px;
 		font-weight: 700;
 		letter-spacing: 2px;

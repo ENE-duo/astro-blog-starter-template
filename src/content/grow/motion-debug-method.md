@@ -61,7 +61,7 @@ order: 2
 
 | 这一段 | 检查什么 |
 |---|---|
-| 传感器 | 惯性测量单元（IMU）的安装方向、零偏，关节零位，延迟，掉帧 |
+| 传感器 | 惯性测量单元的安装方向、零偏，关节零位，延迟，掉帧 |
 | 构造观测 | 顺序、单位、正负号、缩放、历史帧 |
 | 模型推理 | 同样的观测下，输出是否平稳，是否和训练时一致 |
 | 动作缩放与默认姿态 | 是否和训练时一致 |
@@ -70,12 +70,14 @@ order: 2
 | 舵机跟踪 | 实际角度能否跟上目标，力气和速度够不够 |
 | 机体与地面 | 质量、重心、间隙、摩擦、供电 |
 
+惯性测量单元在资料里常写作 IMU。
+
 ## 先做便宜的检查
 
 链路拆开以后，先别急着分析模型。从最容易查、代价最低的地方开始：先看供电和接线，再单独测各个部件，然后检查校准，最后才考虑模型。底层有问题时，直接分析模型往往找不到真正原因。
 
 - 每个舵机能单独转动，编号也正确
-- 惯性测量单元（IMU）的读数和方向正确。方向错了，模型会往错误的方向纠正，晃动会越来越大
+- 惯性测量单元的读数和方向正确。方向错了，模型会往错误的方向纠正，晃动会越来越大
 - 关节零位、通信延迟、线缆、电池电压、舵机温度都正常
 - 动作缩放、默认姿态、滤波、控制频率、关节顺序，都和训练时一致
 - 配置确实生效了：改完重启过，加载的是预期的那一份，没有被别的配置盖住
@@ -257,9 +259,9 @@ order: 2
 
 ## 参考
 
-- [unitree_rl_gym](https://github.com/unitreerobotics/unitree_rl_gym)：训练、回放、换仿真器、上真机的流程
-- [unitree_rl_gym 实机部署说明](https://github.com/unitreerobotics/unitree_rl_gym/blob/main/deploy/deploy_real/README.md)：吊起后逐步放到地面
-- [ASAP issue #51](https://github.com/LeCAR-Lab/ASAP/issues/51)：仿真平稳、真机抖动
-- [Open Duck Mini：sim2real 文档](https://github.com/apirrone/Open_Duck_Mini/blob/v2/docs/sim2real.md)：低成本舵机建模
-- [legged_gym](https://github.com/leggedrobotics/legged_gym)：随机化、噪声、推力
-- [Menlo 部署文档](https://docs.menlo.ai/guides/locomotion-training/reinforcement-learning-policy-deployment)：延迟、状态乱序引起振荡
+- [宇树训练仓库](https://github.com/unitreerobotics/unitree_rl_gym)：训练、回放、换仿真器、上真机的流程
+- [宇树实机部署说明](https://github.com/unitreerobotics/unitree_rl_gym/blob/main/deploy/deploy_real/README.md)：吊起后逐步放到地面
+- [仿真平稳、真机抖动的讨论](https://github.com/LeCAR-Lab/ASAP/issues/51)：仿真里看着稳，真机上却抖
+- [低成本舵机的仿真到真机说明](https://github.com/apirrone/Open_Duck_Mini/blob/v2/docs/sim2real.md)：低成本舵机建模
+- [腿足训练仓库](https://github.com/leggedrobotics/legged_gym)：随机化、噪声、推力
+- [运动部署文档](https://docs.menlo.ai/guides/locomotion-training/reinforcement-learning-policy-deployment)：延迟、状态乱序引起振荡

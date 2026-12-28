@@ -84,3 +84,53 @@ const mastDescItalic = !series;
 	</article>
 	<NoteRuler />
 </ZoneLayout>
+
+<script>
+	const bindNoteCopy = () => {
+		document.querySelectorAll<HTMLPreElement>(".garden-note__body pre").forEach((pre) => {
+			if (pre.querySelector("[data-note-copy]")) return;
+			const button = document.createElement("button");
+			button.type = "button";
+			button.className = "note-copy";
+			button.dataset.noteCopy = "";
+			button.textContent = "复制";
+			button.addEventListener("click", async () => {
+				const text = (pre.querySelector("code")?.innerText ?? "").replace(/\n$/, "");
+				let copied = false;
+				try {
+					await navigator.clipboard.writeText(text);
+					copied = true;
+				} catch {
+					const area = document.createElement("textarea");
+					area.value = text;
+					area.setAttribute("readonly", "");
+					area.style.position = "fixed";
+					area.style.left = "-9999px";
+					document.body.append(area);
+					area.focus();
+					area.select();
+					copied = document.execCommand("copy");
+					area.remove();
+				}
+				if (!copied) {
+					const code = pre.querySelector("code");
+					if (code) {
+						const range = document.createRange();
+						range.selectNodeContents(code);
+						const selection = window.getSelection();
+						selection?.removeAllRanges();
+						selection?.addRange(range);
+					}
+				}
+				button.textContent = copied ? "已复制" : "请手动复制";
+				window.setTimeout(() => {
+					button.textContent = "复制";
+				}, 1200);
+			});
+			pre.append(button);
+		});
+	};
+
+	bindNoteCopy();
+	document.addEventListener("astro:page-load", bindNoteCopy);
+</script>

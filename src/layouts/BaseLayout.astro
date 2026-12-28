@@ -2,6 +2,7 @@
 import { ClientRouter } from "astro:transitions";
 import BaseHead from "../components/BaseHead.astro";
 import FallingLeaves from "../components/FallingLeaves.astro";
+import FallingSnow from "../components/FallingSnow.astro";
 
 interface Props {
 	title: string;
@@ -12,7 +13,7 @@ const { title, description, image } = Astro.props;
 ---
 
 <!doctype html>
-<html lang="zh-CN" data-theme="paper">
+<html lang="zh-CN" data-theme="paper" data-ink="plain" data-fx="leaves">
 	<head>
 		<BaseHead title={title} description={description} image={image} />
 		<ClientRouter />
@@ -135,6 +136,26 @@ const { title, description, image } = Astro.props;
 				object-position: top left;
 			}
 
+			::view-transition-group(falling-snow) {
+				animation: none;
+				z-index: 7;
+				pointer-events: none;
+			}
+			::view-transition-image-pair(falling-snow) {
+				animation: none;
+				isolation: auto;
+			}
+			::view-transition-old(falling-snow) {
+				display: none;
+				animation: none;
+			}
+			::view-transition-new(falling-snow) {
+				animation: none;
+				mix-blend-mode: normal;
+				object-fit: none;
+				object-position: top left;
+			}
+
 			::view-transition-group(garden-manifesto) {
 				animation: none;
 				z-index: 5;
@@ -239,7 +260,7 @@ const { title, description, image } = Astro.props;
 		<script>
 			import "../lib/charge-sfx";
 			import { bindGardenMotion } from "../lib/garden-motion";
-			import { bindThemePickers, bootTheme, readStoredTheme } from "../lib/theme";
+			import { bindThemePickers, bootTheme, readStoredFx, readStoredInk, readStoredTheme } from "../lib/theme";
 			import {
 				clearGardenVt,
 				clearGardenVtActive,
@@ -304,7 +325,9 @@ const { title, description, image } = Astro.props;
 				if (e.newDocument?.documentElement) {
 					const theme = readStoredTheme();
 					e.newDocument.documentElement.setAttribute("data-theme", theme);
-					e.newDocument.documentElement.style.colorScheme = theme === "night" ? "dark" : "light";
+					e.newDocument.documentElement.setAttribute("data-ink", readStoredInk());
+					e.newDocument.documentElement.setAttribute("data-fx", readStoredFx());
+					e.newDocument.documentElement.style.colorScheme = theme === "night" || theme === "hearth" ? "dark" : "light";
 				}
 				markGardenVtActive();
 				lockGardenScroll();
@@ -352,7 +375,9 @@ const { title, description, image } = Astro.props;
 		</script>
 	</head>
 	<body>
+		<div class="hearth-scene" aria-hidden="true"></div>
 		<FallingLeaves />
+		<FallingSnow />
 		<slot />
 	</body>
 </html>

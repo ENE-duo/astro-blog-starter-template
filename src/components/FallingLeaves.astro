@@ -81,7 +81,8 @@ const leafZone = zone === "other" ? "off" : zone;
 		--leaf-b: color-mix(in srgb, var(--growAccent) 62%, var(--bg));
 		--leaf-c: color-mix(in srgb, var(--growAccent) 76%, var(--ink));
 	}
-	.falling-leaves[data-zone="off"] {
+	.falling-leaves[data-zone="off"],
+	html:not([data-fx="leaves"]) .falling-leaves {
 		visibility: hidden;
 	}
 
@@ -347,6 +348,11 @@ const leafZone = zone === "other" ? "off" : zone;
 			return Math.hypot(px - (ax + abx * u), py - (ay + aby * u));
 		};
 		const reduced = () => reduceMq.matches;
+		const leavesOn = () => {
+			const fx = document.documentElement.getAttribute("data-fx");
+			return fx !== "snow" && fx !== "off";
+		};
+		const quiet = () => reduced() || !leavesOn();
 		const zoneName = (): ZoneName => {
 			const z = zoneFromPath(location.pathname);
 			return z === "other" ? "off" : (z as ZoneName);
@@ -840,7 +846,7 @@ const leafZone = zone === "other" ? "off" : zone;
 		};
 
 		const start = () => {
-			if (running || reduced() || current === "off" || document.hidden) return;
+			if (running || quiet() || current === "off" || document.hidden) return;
 			running = true;
 			last = 0;
 			prevScroll = window.scrollY;
@@ -851,7 +857,7 @@ const leafZone = zone === "other" ? "off" : zone;
 			current = zoneName();
 			if (root.dataset.zone !== current) root.dataset.zone = current;
 			measure();
-			if (current === "off" || reduced()) {
+			if (current === "off" || quiet()) {
 				stop();
 				return;
 			}
@@ -870,7 +876,7 @@ const leafZone = zone === "other" ? "off" : zone;
 		};
 
 		const triggerLeafBurst = (count = 2) => {
-			if (reduced() || current === "off" || !placed) return;
+			if (quiet() || current === "off" || !placed) return;
 			const n = clamp(count, 0, BURST_MAX);
 			let spawned = 0;
 			for (const leaf of leaves) {
@@ -926,7 +932,7 @@ const leafZone = zone === "other" ? "off" : zone;
 		};
 
 		const triggerLeafGust = (dir: "up" | "down" | "rail", target?: string) => {
-			if (reduced() || current === "off" || !placed) return;
+			if (quiet() || current === "off" || !placed) return;
 			const vec = gustVector(dir, target);
 			pageGust = 1;
 			for (const leaf of leaves) {
@@ -953,7 +959,7 @@ const leafZone = zone === "other" ? "off" : zone;
 		host.triggerLeafBurst = triggerLeafBurst;
 		host.triggerLeafGust = triggerLeafGust;
 		const push = (box: { left: number; right: number; top: number; bottom: number; strength: number }) => {
-			if (reduced() || box.right <= box.left) return;
+			if (quiet() || box.right <= box.left) return;
 			const reach = 28;
 			for (const leaf of leaves) {
 				if (!leaf.alive || leaf.fade > 0) continue;

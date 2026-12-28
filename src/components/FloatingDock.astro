@@ -21,7 +21,7 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 	data-floating-dock
 	data-zone={activeZone}
 >
-	<a class="dock-home" href="/" data-astro-prefetch data-magnetic>
+	<a class="dock-home" href="/" data-astro-prefetch data-magnetic aria-label="Home">
 		<span aria-hidden="true">⌂</span>
 		<span>Home</span>
 	</a>
@@ -228,6 +228,7 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 		line-height: 1;
 	}
 	.dock-home {
+		position: relative;
 		display: inline-flex;
 		align-items: center;
 		gap: 0.35rem;
@@ -508,6 +509,8 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 			min-height: 2.55rem;
 			padding: 0.26rem 0.35rem 0.26rem 0.5rem;
 			font-size: 0.8rem;
+			box-sizing: border-box;
+			width: calc(100vw - 1.1rem);
 			max-width: calc(100vw - 1.1rem);
 		}
 		.dock-mid {
@@ -529,6 +532,36 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 		}
 		.dock-page {
 			font-size: 0.75em;
+		}
+	}
+	@media (max-width: 430px) {
+		.floating-dock {
+			gap: 0.16rem;
+			padding: 0.22rem 0.28rem 0.22rem 0.36rem;
+			width: calc(100vw - 0.7rem);
+			max-width: calc(100vw - 0.7rem);
+		}
+		.dock-themes {
+			margin-left: auto;
+			flex: 0 0 auto;
+		}
+		.dock-home {
+			padding: 0.18rem 0.28rem;
+			gap: 0;
+		}
+		.dock-home span:last-child {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip: rect(0 0 0 0);
+		}
+		.dock-mid.has-sections {
+			--dock-label-w: 4.7rem;
+			--dock-step: 1.35rem;
+		}
+		.dock-themes {
+			padding: 0 0.04rem 0 0.16rem;
 		}
 	}
 </style>

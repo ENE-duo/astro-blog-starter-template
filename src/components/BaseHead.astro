@@ -21,12 +21,20 @@ const { title, description, image = "/avatar.jpg" } = Astro.props;
 	(function () {
 		try {
 			var t = localStorage.getItem("dwo-theme");
-			if (t !== "paper" && t !== "moss" && t !== "clay" && t !== "tide" && t !== "night") t = "paper";
+			if (t !== "paper" && t !== "moss" && t !== "clay" && t !== "tide" && t !== "winter" && t !== "hearth" && t !== "night") t = "paper";
+			var ink = localStorage.getItem("dwo-ink");
+			if (ink !== "palette") ink = "plain";
+			var fx = localStorage.getItem("dwo-fx");
+			if (fx !== "leaves" && fx !== "snow" && fx !== "off") fx = "leaves";
 			var root = document.documentElement;
 			root.setAttribute("data-theme", t);
-			root.style.colorScheme = t === "night" ? "dark" : "light";
+			root.setAttribute("data-ink", ink);
+			root.setAttribute("data-fx", fx);
+			root.style.colorScheme = t === "night" || t === "hearth" ? "dark" : "light";
 		} catch (e) {
 			document.documentElement.setAttribute("data-theme", "paper");
+			document.documentElement.setAttribute("data-ink", "plain");
+			document.documentElement.setAttribute("data-fx", "leaves");
 		}
 	})();
 </script>

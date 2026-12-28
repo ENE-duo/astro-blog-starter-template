@@ -1,0 +1,285 @@
+---
+/**
+ * Full-viewport snow. Distinct from falling leaves:
+ * small dots and simple six-arm flakes, slow fall, light drift, no gutters or gusts.
+ * Persisted across ClientRouter swaps so the loop is not reset.
+ */
+import { zoneFromPath } from "../lib/garden-vt";
+
+const zone = zoneFromPath(Astro.url.pathname);
+const snowZone = zone === "other" ? "off" : zone;
+---
+
+<div
+	class="falling-snow"
+	data-zone={snowZone}
+	data-falling-snow
+	data-sim="1"
+	transition:persist="falling-snow"
+	aria-hidden="true"
+>
+</div>
+
+<style is:global>
+	.falling-snow {
+		position: fixed;
+		inset: 0;
+		z-index: 6;
+		overflow: hidden;
+		pointer-events: none;
+		contain: layout style;
+		view-transition-name: falling-snow;
+	}
+
+	.falling-snow[data-zone="off"],
+	html:not([data-fx="snow"]) .falling-snow {
+		visibility: hidden;
+	}
+
+	.falling-flake {
+		position: absolute;
+		top: 0;
+		left: 0;
+		--s: 8px;
+		width: var(--s);
+		height: var(--s);
+		color: var(--snow-a);
+		opacity: var(--o, 0.7);
+		pointer-events: none;
+		will-change: transform;
+	}
+
+	.falling-flake[data-tone="b"] {
+		color: var(--snow-b);
+	}
+
+	.falling-flake[data-tone="c"] {
+		color: var(--snow-c);
+	}
+
+	.falling-flake svg,
+	.falling-flake i {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+
+	.falling-flake i {
+		border-radius: 50%;
+		background: currentColor;
+	}
+
+	.falling-flake path {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.05px;
+		stroke-linecap: round;
+		vector-effect: non-scaling-stroke;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.falling-snow {
+			display: none !important;
+		}
+	}
+</style>
+
+<script>
+	import { zoneFromPath } from "../lib/garden-vt";
+
+	const DESKTOP_COUNT = 26;
+	const MOBILE_COUNT = 14;
+	const SIM_VERSION = "1";
+	const MOBILE_MQ = "(max-width: 768px)";
+
+	const FLAKE = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.4v13.2M2.6 4.4l10.8 7.2M2.6 11.6l10.8-7.2"/><path d="M8 3.2 6.7 4.3M8 3.2 9.3 4.3M8 12.8 6.7 11.7M8 12.8 9.3 11.7"/></svg>`;
+
+	type Kind = "dot" | "flake";
+	type Tone = "a" | "b" | "c";
+	type ZoneName = "home" | "root" | "sprout" | "grow" | "off";
+
+	interface Flake {
+		el: HTMLSpanElement;
+		kind: Kind;
+		x: number;
+		y: number;
+		size: number;
+		vy: number;
+		drift: number;
+		freq: number;
+		phase: number;
+		spin: number;
+		spinV: number;
+	}
+
+	interface SnowApi {
+		root: HTMLElement;
+		stop: () => void;
+		sync: () => void;
+	}
+
+	const host = window as Window & {
+		__dwoSnow?: SnowApi;
+		__dwoSnowBound?: boolean;
+	};
+
+	const root = document.querySelector<HTMLElement>("[data-falling-snow]");
+	const stalePersist = !!root && root.dataset.sim !== SIM_VERSION;
+	if (stalePersist) {
+		host.__dwoSnow?.stop();
+		host.__dwoSnow = undefined;
+		root.innerHTML = "";
+	}
+
+	if (!root || (host.__dwoSnow?.root.isConnected && !stalePersist)) {
+		/* Persisted node keeps its loop. */
+	} else {
+		host.__dwoSnow?.stop();
+
+		const reduceMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+		const mobileMq = window.matchMedia(MOBILE_MQ);
+		const flakes: Flake[] = [];
+		let current: ZoneName = "home";
+		let running = false;
+		let viewW = document.documentElement.clientWidth || window.innerWidth;
+		let viewH = window.innerHeight || document.documentElement.clientHeight;
+		let raf = 0;
+		let last = 0;
+
+		const rand = (a: number, b: number) => a + Math.random() * (b - a);
+		const reduced = () => reduceMq.matches;
+		const snowOn = () => document.documentElement.getAttribute("data-fx") === "snow";
+		const zoneName = (): ZoneName => {
+			const z = zoneFromPath(location.pathname);
+			return z === "other" ? "off" : (z as ZoneName);
+		};
+		const count = () => (mobileMq.matches ? MOBILE_COUNT : DESKTOP_COUNT);
+
+		const paint = (flake: Flake) => {
+			flake.el.style.transform = `translate3d(${flake.x.toFixed(1)}px, ${flake.y.toFixed(1)}px, 0) rotate(${flake.spin.toFixed(1)}deg)`;
+		};
+
+		const respawn = (flake: Flake, fromTop: boolean) => {
+			flake.size = flake.kind === "dot" ? rand(3.2, 6.4) : rand(7, 11);
+			flake.el.style.setProperty("--s", `${flake.size.toFixed(1)}px`);
+			flake.x = rand(-8, Math.max(8, viewW - flake.size));
+			flake.y = fromTop ? rand(-viewH * 0.2, -flake.size) : rand(-flake.size, viewH);
+			flake.vy = flake.kind === "dot" ? rand(16, 28) : rand(12, 22);
+			flake.drift = rand(8, 18);
+			flake.freq = rand(0.35, 0.85);
+			flake.phase = rand(0, Math.PI * 2);
+			flake.spin = rand(0, 360);
+			flake.spinV = rand(-18, 18);
+			flake.el.style.setProperty("--o", rand(0.42, 0.82).toFixed(2));
+			paint(flake);
+		};
+
+		const make = (index: number): Flake => {
+			const el = document.createElement("span");
+			const kind: Kind = index % 3 === 0 ? "flake" : "dot";
+			const tone: Tone = index % 3 === 0 ? "a" : index % 3 === 1 ? "b" : "c";
+			el.className = "falling-flake";
+			el.dataset.kind = kind;
+			el.dataset.tone = tone;
+			el.innerHTML = kind === "flake" ? FLAKE : "<i></i>";
+			root.appendChild(el);
+			const flake: Flake = {
+				el,
+				kind,
+				x: 0,
+				y: 0,
+				size: 6,
+				vy: 18,
+				drift: 12,
+				freq: 0.5,
+				phase: 0,
+				spin: 0,
+				spinV: 0,
+			};
+			respawn(flake, false);
+			return flake;
+		};
+
+		const roster = () => {
+			const want = count();
+			while (flakes.length < want) flakes.push(make(flakes.length));
+			while (flakes.length > want) {
+				const extra = flakes.pop();
+				extra?.el.remove();
+			}
+		};
+
+		const measure = () => {
+			viewW = document.documentElement.clientWidth || window.innerWidth;
+			viewH = window.innerHeight || document.documentElement.clientHeight;
+		};
+
+		const step = (now: number) => {
+			const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
+			last = now;
+			const t = now / 1000;
+			for (const flake of flakes) {
+				flake.y += flake.vy * dt;
+				flake.x += Math.sin(t * flake.freq + flake.phase) * flake.drift * dt;
+				flake.spin += flake.spinV * dt;
+				if (flake.y > viewH + flake.size + 8) respawn(flake, true);
+				else if (flake.x < -24) flake.x = viewW + 8;
+				else if (flake.x > viewW + 24) flake.x = -8;
+				paint(flake);
+			}
+		};
+
+		const stop = () => {
+			running = false;
+			if (raf) cancelAnimationFrame(raf);
+			raf = 0;
+			last = 0;
+		};
+
+		const frame = (now: number) => {
+			raf = requestAnimationFrame(frame);
+			if (!root.isConnected) {
+				stop();
+				return;
+			}
+			step(now);
+		};
+
+		const start = () => {
+			if (running || reduced() || !snowOn() || current === "off" || document.hidden) return;
+			running = true;
+			last = 0;
+			raf = requestAnimationFrame(frame);
+		};
+
+		const sync = () => {
+			current = zoneName();
+			if (root.dataset.zone !== current) root.dataset.zone = current;
+			measure();
+			roster();
+			if (current === "off" || reduced() || !snowOn()) {
+				stop();
+				return;
+			}
+			if (document.hidden) stop();
+			else start();
+		};
+
+		host.__dwoSnow = { root, stop, sync };
+		if (!host.__dwoSnowBound) {
+			host.__dwoSnowBound = true;
+			document.addEventListener("astro:page-load", () => host.__dwoSnow?.sync());
+			document.addEventListener("visibilitychange", () => {
+				const apiNow = host.__dwoSnow;
+				if (!apiNow) return;
+				if (document.hidden) apiNow.stop();
+				else apiNow.sync();
+			});
+			window.addEventListener("resize", () => host.__dwoSnow?.sync(), { passive: true });
+			reduceMq.addEventListener("change", () => host.__dwoSnow?.sync());
+			mobileMq.addEventListener("change", () => host.__dwoSnow?.sync());
+		}
+		root.dataset.sim = SIM_VERSION;
+		sync();
+	}
+</script>

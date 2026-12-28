@@ -474,25 +474,91 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 	padding: 0;
 	background: transparent;
 	border-radius: 0;
-	font-size: 1em;
+	font-family: inherit;
+	font-size: 0.96em;
 	color: inherit;
 	overflow-wrap: anywhere;
 }
 
 .garden-note__body pre,
 .garden-note__body pre.astro-code {
-	margin: 0 0 1.2em;
-	padding: 0;
+	position: relative;
+	margin: 0 0 1.25em;
+	padding: 1.7em 4.4em 0.95em 1.05em;
 	overflow-x: auto;
-	background: transparent !important;
+	background: var(--code-bg) !important;
 	color: var(--ink) !important;
-	font-size: 1em;
-	line-height: 1.75;
-	border-radius: 0;
+	font-family: "Cascadia Mono", "Cascadia Code", Consolas, "Atkinson", "LXGW WenKai Screen", monospace;
+	font-size: 0.86em;
+	line-height: 1.65;
+	border-radius: 0 8px 8px 0;
+	border-left: 3px solid var(--note);
+	tab-size: 2;
+}
+
+.garden-note__body pre::before {
+	content: "原文";
+	position: absolute;
+	top: 0.48em;
+	left: 1.05em;
+	color: var(--ink-muted);
+	font-family: "Atkinson", "LXGW WenKai Screen", "PingFang SC", "Microsoft YaHei", sans-serif;
+	font-size: 0.78em;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	line-height: 1.2;
+}
+
+.garden-note__body pre[data-language="bash"]::before,
+.garden-note__body pre[data-language="sh"]::before,
+.garden-note__body pre[data-language="shell"]::before {
+	content: "命令";
+}
+
+.garden-note__body pre[data-language="json"]::before,
+.garden-note__body pre[data-language="yaml"]::before,
+.garden-note__body pre[data-language="yml"]::before,
+.garden-note__body pre[data-language="toml"]::before {
+	content: "配置";
 }
 
 .garden-note__body pre span {
 	color: inherit !important;
+}
+
+.garden-note__body pre[data-language="text"] code,
+.garden-note__body pre[data-language="plaintext"] code {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.garden-note__body .note-copy {
+	position: absolute;
+	top: 0.38em;
+	right: 0.55em;
+	margin: 0;
+	padding: 0.12em 0.45em;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	color: var(--ink-muted);
+	font-family: "Atkinson", "LXGW WenKai Screen", "PingFang SC", "Microsoft YaHei", sans-serif;
+	font-size: 0.78em;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	line-height: 1.3;
+	cursor: pointer;
+}
+
+.garden-note__body .note-copy:hover,
+.garden-note__body .note-copy:focus-visible {
+	color: var(--note);
+	background: color-mix(in srgb, var(--note) 10%, transparent);
+}
+
+.garden-note__body .note-copy:focus-visible {
+	outline: 2px solid var(--note);
+	outline-offset: 2px;
 }
 
 .garden-note__body table {
@@ -950,6 +1016,11 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 	.garden-note__sibling.is-next {
 		align-items: flex-start;
 		text-align: left;
+	}
+	.garden-note__body pre,
+	.garden-note__body pre.astro-code {
+		padding: 1.65em 3.8em 0.85em 0.85em;
+		font-size: 0.8em;
 	}
 	.garden-note__body .note-diagram {
 		font-size: 0.88em;

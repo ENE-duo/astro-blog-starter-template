@@ -29,6 +29,27 @@ const { compact = false } = Astro.props;
 			</button>
 		))
 	}
+	<button
+		type="button"
+		class="theme-ink tip"
+		data-ink-toggle
+		data-magnetic
+		aria-pressed="false"
+		aria-label="彩字"
+	>
+		彩字
+		<span data-tip aria-hidden="true">彩字</span>
+	</button>
+	<button
+		type="button"
+		class="theme-fx tip"
+		data-fx-toggle
+		data-magnetic
+		aria-label="动画：落叶"
+	>
+		<span data-fx-label>落叶</span>
+		<span data-tip aria-hidden="true">切换动画</span>
+	</button>
 </div>
 
 <style>
@@ -39,6 +60,16 @@ const { compact = false } = Astro.props;
 	.theme-picker.is-compact .theme-dot {
 		width: 12px;
 		height: 12px;
+	}
+	@media (max-width: 430px) {
+		.theme-picker.is-compact {
+			gap: 2px;
+			padding-inline: 0;
+		}
+		.theme-picker.is-compact .theme-dot {
+			width: 10px;
+			height: 10px;
+		}
 	}
 	.theme-picker.is-compact .tip > [data-tip] {
 		bottom: calc(100% + 10px);
