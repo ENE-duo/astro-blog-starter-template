@@ -75,10 +75,3 @@ const { compact = false } = Astro.props;
 		bottom: calc(100% + 10px);
 	}
 </style>
-
-<script>
-	import { bindThemePickers } from "../lib/theme";
-
-	bindThemePickers();
-	document.addEventListener("astro:page-load", bindThemePickers);
-</script>

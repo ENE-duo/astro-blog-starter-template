@@ -17,6 +17,18 @@ let freezeFailsafe = 0;
 
 export const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
+/** Run now, then once per swapped page. Initial `astro:page-load` waits for window load. */
+export const onEachPage = (run: () => void) => {
+	let body: HTMLElement | null = null;
+	const once = () => {
+		if (body === document.body) return;
+		body = document.body;
+		run();
+	};
+	once();
+	document.addEventListener("astro:page-load", once);
+};
+
 export const easeOutCubic = (t: number) => 1 - (1 - clamp01(t)) ** 3;
 
 /**

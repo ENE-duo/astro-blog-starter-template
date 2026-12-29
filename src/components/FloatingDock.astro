@@ -78,6 +78,8 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 </nav>
 
 <script>
+	import { onEachPage } from "../lib/garden-vt";
+
 	const SECTION_ORDER = ["chat", "work", "travel"] as const;
 	const SECTION_TITLES: Record<(typeof SECTION_ORDER)[number], string> = {
 		chat: "Chatting",
@@ -199,8 +201,7 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 		}
 	};
 
-	bindDock();
-	document.addEventListener("astro:page-load", bindDock);
+	onEachPage(bindDock);
 </script>
 
 <style>

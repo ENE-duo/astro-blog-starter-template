@@ -97,6 +97,7 @@ const [root, sprout, grow] = ZONES;
 		easeOutCubic,
 		lockGardenScroll,
 		markGardenVtActive,
+		onEachPage,
 		recoverStuckNavigation,
 		setGardenVt,
 		unlockGardenScroll,
@@ -116,7 +117,6 @@ const [root, sprout, grow] = ZONES;
 	let homeHintSleep = 0;
 	let homeNavigating = false;
 	let homeSapRaf = 0;
-	let homeTracksReady = false;
 	let homeToneKey = "";
 	let homeSeedTone = "";
 	let homeRootTone = "";
@@ -126,9 +126,29 @@ const [root, sprout, grow] = ZONES;
 	const homeAxis = () =>
 		document.querySelector<HTMLElement>("[data-growth-axis][data-mode='home']");
 	const atTop = () => window.scrollY <= 1;
+	const homeChargeMq = window.matchMedia("(max-width: 768px)");
+
+	const collectHomeNodes = (shell: HTMLElement) => {
+		const nav = shell.querySelector<HTMLElement>("[data-growth-axis][data-mode='home']");
+		return {
+			shell,
+			nav,
+			hint: shell.querySelector<HTMLElement>(".overscroll-hint--top"),
+			bar: shell.querySelector<HTMLElement>("[data-charge='up']"),
+			sap: nav?.querySelector<HTMLElement>(".axis-sap"),
+			up: nav?.querySelector<HTMLElement>("[data-sap-up]"),
+			seed: nav?.querySelector<HTMLElement>(".growth-seed"),
+			rootNode: nav?.querySelector<HTMLElement>(".growth-node--root"),
+			seedDot: nav?.querySelector<HTMLElement>(".growth-seed__dot"),
+			rootDot: nav?.querySelector<HTMLElement>(".growth-node--root .growth-node__dot"),
+			shownTone: "",
+			wasCharging: false,
+		};
+	};
+	let home: ReturnType<typeof collectHomeNodes> | null = null;
 
 	const wakeHomeHint = () => {
-		const hint = document.querySelector<HTMLElement>("[data-home-shell] .overscroll-hint--top");
+		const hint = home?.hint;
 		hint?.classList.add("is-awake");
 		window.clearTimeout(homeHintSleep);
 		homeHintSleep = window.setTimeout(() => {
@@ -138,12 +158,9 @@ const [root, sprout, grow] = ZONES;
 
 	/** Seed → Root segment geometry for home up-charge sap */
 	const layoutHomeSap = () => {
-		const nav = homeAxis();
-		if (!nav) return;
-		const up = nav.querySelector<HTMLElement>("[data-sap-up]");
-		const rootDot = nav.querySelector<HTMLElement>(".growth-node--root .growth-node__dot");
-		const seedDot = nav.querySelector<HTMLElement>(".growth-seed__dot");
-		if (!rootDot || !seedDot) return;
+		if (!home) return;
+		const { nav, up, rootDot, seedDot } = home;
+		if (!nav || !up || !rootDot || !seedDot) return;
 
 		const box = nav.getBoundingClientRect();
 		const mid = (el: HTMLElement) => {
@@ -151,62 +168,49 @@ const [root, sprout, grow] = ZONES;
 			return r.top + r.height / 2 - box.top;
 		};
 		const rootY = mid(rootDot);
-		const seedY = mid(seedDot);
-		const span = Math.max(0, seedY - rootY);
-		if (up) {
-			up.style.top = `${rootY}px`;
-			up.style.height = `${span}px`;
-			up.hidden = false;
-		}
+		const span = Math.max(0, mid(seedDot) - rootY);
+		up.style.top = `${rootY}px`;
+		up.style.height = `${span}px`;
+		up.hidden = false;
 	};
 
 	const syncHomeSap = (amount: number) => {
-		const nav = homeAxis();
-		const shell = homeShell();
-		if (!nav) return;
-		const linear = clamp01(amount / HOME_CHARGE_MAX);
-		const ratio = easeOutCubic(linear);
+		if (!home?.nav) return;
+		const { nav, shell, sap, seed, rootNode } = home;
+		const ratio = easeOutCubic(amount / HOME_CHARGE_MAX);
 		const charging = ratio > 0.03;
-		const sap = nav.querySelector<HTMLElement>(".axis-sap");
-		const upStr = ratio.toFixed(4);
-		const chargeStr = linear.toFixed(4);
-		sap?.style.setProperty("--sap-up", upStr);
-		nav.style.setProperty("--charge", chargeStr);
 
-		const toneKey = `${document.documentElement.dataset.theme}|${document.documentElement.dataset.ink}`;
+		const { theme, ink } = document.documentElement.dataset;
+		const toneKey = `${theme}|${ink}`;
 		if (toneKey !== homeToneKey || !homeSeedTone) {
 			const cs = getComputedStyle(nav);
 			homeSeedTone = cs.getPropertyValue("--seedAccent").trim();
 			homeRootTone = cs.getPropertyValue("--rootAccent").trim() || homeSeedTone;
 			homeToneKey = toneKey;
+			home.shownTone = "";
 		}
+		if (charging && !home.wasCharging) layoutHomeSap();
+		home.wasCharging = charging;
+
+		sap?.style.setProperty("--sap-up", ratio.toFixed(4));
 		const tone = charging ? homeRootTone : homeSeedTone;
-		sap?.style.setProperty("--sap-accent", tone);
-		if (shell) shell.style.setProperty("--zoneAccent", tone);
+		if (tone !== home.shownTone) {
+			home.shownTone = tone;
+			sap?.style.setProperty("--sap-accent", tone);
+			shell.style.setProperty("--zoneAccent", tone);
+		}
 
 		nav.classList.toggle("is-charging-up", charging);
 		nav.classList.toggle("has-sap-flow", ratio > 0.04);
-
-		const seed = nav.querySelector<HTMLElement>(".growth-seed");
-		const rootNode = nav.querySelector<HTMLElement>(".growth-node--root");
 		seed?.classList.toggle("is-charge-pulse", charging);
 		rootNode?.classList.toggle("is-lit", charging);
 		rootNode?.classList.toggle("is-charge-pulse", charging);
-		if (!charging) {
-			seed?.classList.remove("is-charge-pulse");
-			rootNode?.classList.remove("is-lit", "is-charge-pulse");
-			nav.classList.remove("is-charge-bloom");
-		}
-		/* Re-measure while charging — first paint / font settle can leave SVG at 0 size */
-		if (charging || !homeTracksReady) {
-			layoutHomeSap();
-			homeTracksReady = true;
-		}
+		if (!charging) nav.classList.remove("is-charge-bloom");
 	};
 
 	const setHomeChargeUi = (amount: number) => {
 		const ratio = clamp01(amount / HOME_CHARGE_MAX);
-		const bar = document.querySelector<HTMLElement>("[data-home-shell] [data-charge='up']");
+		const bar = home?.bar;
 		if (bar) {
 			bar.style.setProperty("--charge", ratio.toFixed(4));
 			bar.classList.toggle("is-active", ratio > 0.02);
@@ -244,9 +248,7 @@ const [root, sprout, grow] = ZONES;
 
 	const abortHomeNavigate = () => {
 		homeNavigating = false;
-		const nav = homeAxis();
-		nav?.classList.remove("is-charge-bloom", "is-charging-up");
-		nav?.style.setProperty("--charge", "0");
+		homeAxis()?.classList.remove("is-charge-bloom", "is-charging-up");
 		sprout?.updateProgress(0);
 		unlockGardenScroll();
 		clearGardenVt();
@@ -264,11 +266,10 @@ const [root, sprout, grow] = ZONES;
 		/* Hold charge UI at 100% through the swap — don't wipe with resetHomeCharge */
 		const nav = homeAxis();
 		homeCharge = 0;
-		nav?.style.setProperty("--charge", "1");
 		nav?.classList.add("is-charging-up", "is-charge-bloom", "has-sap-flow");
 		sprout?.updateProgress(1);
 		sprout?.pop();
-		const bar = document.querySelector<HTMLElement>("[data-home-shell] [data-charge='up']");
+		const bar = home?.bar;
 		bar?.style.setProperty("--charge", "1");
 		bar?.classList.add("is-active");
 		setGardenVt("rail");
@@ -287,10 +288,10 @@ const [root, sprout, grow] = ZONES;
 	};
 
 	/** Mobile: no Seed→Root overscroll charge — use Root link / axis */
-	const chargeAllowed = () => !window.matchMedia("(max-width: 768px)").matches;
+	const chargeAllowed = () => !homeChargeMq.matches;
 
 	const applyHomeCharge = (delta: number) => {
-		const shell = homeShell();
+		const shell = home?.shell;
 		if (!shell || homeNavigating || !chargeAllowed()) return;
 		const url = shell.dataset.upUrl || "/root/";
 		homeCharge = Math.min(HOME_CHARGE_MAX, homeCharge + delta);
@@ -303,6 +304,8 @@ const [root, sprout, grow] = ZONES;
 
 	const bindHomeOverscroll = () => {
 		homeAbort?.abort();
+		const shell = homeShell();
+		home = shell ? collectHomeNodes(shell) : null;
 		homeNavigating = false;
 		window.clearTimeout(homeHintSleep);
 		resetChargeSfx();
@@ -311,26 +314,19 @@ const [root, sprout, grow] = ZONES;
 		sprout = seedHost ? createSeedSprout(seedHost) : null;
 		resetHomeCharge();
 		sprout?.reset();
-		document.querySelectorAll<HTMLElement>("[data-home-shell] .overscroll-hint").forEach((el) => {
-			el.classList.remove("is-awake");
-		});
-
-		const shell = homeShell();
-		if (!shell) return;
+		if (!home) return;
+		home.hint?.classList.remove("is-awake");
 
 		homeAbort = new AbortController();
 		const { signal } = homeAbort;
 
-		window.addEventListener(
-			"resize",
-			() => {
-				layoutHomeSap();
-				homeTracksReady = true;
-			},
-			{ signal },
-		);
+		/* Track follows axis resizes: font settle, hover excerpts, viewport changes. */
+		if (home.nav) {
+			const axisSize = new ResizeObserver(layoutHomeSap);
+			axisSize.observe(home.nav);
+			signal.addEventListener("abort", () => axisSize.disconnect());
+		}
 		layoutHomeSap();
-		homeTracksReady = true;
 
 		if (!chargeAllowed()) return;
 
@@ -342,10 +338,8 @@ const [root, sprout, grow] = ZONES;
 					event.preventDefault();
 					applyHomeCharge(-event.deltaY);
 				} else if (!atTop()) {
-					resetHomeCharge();
-					document
-						.querySelector<HTMLElement>("[data-home-shell] .overscroll-hint--top")
-						?.classList.remove("is-awake");
+					if (homeCharge > 0) resetHomeCharge();
+					home?.hint?.classList.remove("is-awake");
 				}
 			},
 			{ passive: false, signal },
@@ -372,13 +366,12 @@ const [root, sprout, grow] = ZONES;
 		);
 	};
 
-	bindHomeOverscroll();
-	document.addEventListener("astro:page-load", bindHomeOverscroll);
+	onEachPage(bindHomeOverscroll);
 	document.addEventListener("astro:before-swap", () => {
 		sprout?.destroy();
 		sprout = null;
 	});
-	window.matchMedia("(max-width: 768px)").addEventListener("change", bindHomeOverscroll);
+	homeChargeMq.addEventListener("change", bindHomeOverscroll);
 
 	const light = (zone: string | null) => {
 		const root = gardenRoot();
@@ -569,8 +562,7 @@ const [root, sprout, grow] = ZONES;
 		window.matchMedia("(min-width: 769px)").addEventListener("change", syncAudioHint);
 	};
 
-	bindAudioHint();
-	document.addEventListener("astro:page-load", syncAudioHint);
+	onEachPage(bindAudioHint);
 </script>
 
 <style>

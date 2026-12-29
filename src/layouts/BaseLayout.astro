@@ -166,7 +166,9 @@ const { title, description, image } = Astro.props;
 				z-index: 2;
 			}
 			html[data-theme="hearth"]::view-transition-old(garden-manifesto),
-			html[data-theme="hearth"]::view-transition-new(garden-manifesto) {
+			html[data-theme="hearth"]::view-transition-new(garden-manifesto),
+			html[data-theme="moss"]::view-transition-old(garden-manifesto),
+			html[data-theme="moss"]::view-transition-new(garden-manifesto) {
 				background-color: transparent;
 			}
 
@@ -283,6 +285,7 @@ const { title, description, image } = Astro.props;
 				gardenNavDir,
 				lockGardenScroll,
 				markGardenVtActive,
+				onEachPage,
 				setGardenVt,
 				unlockGardenScroll,
 				zoneFromPath,
@@ -389,17 +392,16 @@ const { title, description, image } = Astro.props;
 			);
 
 			/* Scroll unlock safety only — freeze/dir cleared by VT finished (avoids dual early unfreeze) */
-			document.addEventListener("astro:page-load", () => {
-				unlockGardenScroll();
+			document.addEventListener("astro:page-load", unlockGardenScroll);
+			onEachPage(() => {
 				bindThemePickers();
 				bindGardenMotion();
 			});
-			bindThemePickers();
-			bindGardenMotion();
 		</script>
 	</head>
 	<body>
 		<div class="hearth-scene" aria-hidden="true"></div>
+		<div class="moss-scene" aria-hidden="true"></div>
 		<FallingLeaves />
 		<FallingSnow />
 		<slot />

@@ -24,7 +24,7 @@ export type ThemeId = (typeof THEME_IDS)[number];
 
 export const THEMES: { id: ThemeId; label: string; swatch: string }[] = [
 	{ id: "paper", label: "纸面", swatch: "#efe8dc" },
-	{ id: "moss", label: "苔绿", swatch: "#7a8924" },
+	{ id: "moss", label: "苔藓", swatch: "#2a3518" },
 	{ id: "clay", label: "陶土", swatch: "#7b2e0b" },
 	{ id: "tide", label: "潮汐", swatch: "#0b3e76" },
 	{ id: "winter", label: "冬雪", swatch: "#c2daf8" },

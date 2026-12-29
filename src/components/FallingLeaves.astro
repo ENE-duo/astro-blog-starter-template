@@ -355,10 +355,12 @@ const leafZone = zone === "other" ? "off" : zone;
 			const z = zoneFromPath(location.pathname);
 			return z === "other" ? "off" : (z as ZoneName);
 		};
-		const sideBand = (side: Side) =>
-			side === "left"
-				? { ok: bands.okLeft, a: bands.left0, b: bands.left1 }
-				: { ok: bands.okRight, a: bands.right0, b: bands.right1 };
+		const leftBand = { ok: false, a: 8, b: 72 };
+		const rightBand = { ok: false, a: 720, b: 800 };
+		const sideBand = (side: Side) => (side === "left" ? leftBand : rightBand);
+		let frameBreeze = 0;
+		let frameBreezeAt = Number.NaN;
+		let frameEase = 1;
 
 		/** Visual placeholder only — spawn() always rolls a fresh look before anything is painted. */
 		const make = (index: number, burst: boolean): Leaf => {
@@ -494,11 +496,14 @@ const leafZone = zone === "other" ? "off" : zone;
 
 		const paint = (leaf: Leaf, t: number, flutter: number, dt: number, snap = false) => {
 			const sway = Math.sin(t * leaf.swayF + leaf.phase) * leaf.room;
-			const breeze = Math.sin(t * 0.15) * 6;
 			const band = sideBand(leaf.side);
 			const half = leaf.size * 0.5;
 			const edge = half + 12;
-			const rawX = leaf.baseX + sway + flutter * leaf.glide + shear * leaf.sign + breeze;
+			if (t !== frameBreezeAt) {
+				frameBreezeAt = t;
+				frameBreeze = Math.sin(t * 0.15) * 6;
+			}
+			const rawX = leaf.baseX + sway + flutter * leaf.glide + shear * leaf.sign + frameBreeze;
 			const maxEdge = Math.max(edge, viewW - edge);
 			let targetX: number;
 			if (leaf.blown) {
@@ -516,14 +521,15 @@ const leafZone = zone === "other" ? "off" : zone;
 				leaf.x = snap ? leaf.x : leaf.x + leaf.gustVX * dt;
 				leaf.x = clamp(leaf.x, edge, maxEdge);
 			} else {
-				leaf.x = snap ? targetX : leaf.x + (targetX - leaf.x) * (1 - Math.exp(-dt * 6));
+				leaf.x = snap ? targetX : leaf.x + (targetX - leaf.x) * frameEase;
 			}
 			const fan = leaf.kind === "ginkgo";
 			const tilt = flutter * (fan ? 1.05 : 0.72);
 			const rz = ((leaf.spin + tilt) * 180) / Math.PI;
 			const rx = flutter * (fan ? 34 : 22) + leaf.windRx;
 			const ry = Math.sin(t * leaf.f2 + leaf.phase) * (fan ? 22 : 12) + leaf.windRy;
-			leaf.el.style.transform = `translate3d(${(leaf.x + leaf.knockX - half).toFixed(2)}px,${(leaf.y + leaf.knockY - half).toFixed(2)}px,0) rotate(${rz.toFixed(2)}deg) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg) scaleX(${leaf.flip})`;
+			const pose = `translate3d(${(leaf.x + leaf.knockX - half).toFixed(2)}px,${(leaf.y + leaf.knockY - half).toFixed(2)}px,0) rotate(${rz.toFixed(2)}deg) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg) scaleX(${leaf.flip})`;
+			if (pose !== leaf.el.style.transform) leaf.el.style.transform = pose;
 		};
 
 		const spawn = (leaf: Leaf, fromTop: boolean) => {
@@ -667,6 +673,12 @@ const leafZone = zone === "other" ? "off" : zone;
 			bands.left1 = leftOk ? l1 : 0;
 			bands.right0 = rightOk ? rightA : 0;
 			bands.right1 = rightOk ? rightB : 0;
+			leftBand.ok = bands.okLeft;
+			leftBand.a = bands.left0;
+			leftBand.b = bands.left1;
+			rightBand.ok = bands.okRight;
+			rightBand.a = bands.right0;
+			rightBand.b = bands.right1;
 			fitSizes();
 			applyRoster();
 			if (!placed) return;
@@ -739,6 +751,14 @@ const leafZone = zone === "other" ? "off" : zone;
 				!vtBusy &&
 				!document.documentElement.classList.contains("is-garden-vt-lock");
 			const t = now / 1000;
+			frameEase = 1 - Math.exp(-dt * 6);
+			const decayBoost = Math.exp(-dt * 0.85);
+			const decayGustBlown = Math.exp(-dt * 1.15);
+			const decayGustFree = Math.exp(-dt * 0.55);
+			const decayGust = Math.exp(-dt * 1.8);
+			const decaySpin = Math.exp(-dt * 2.1);
+			const decayWind = Math.exp(-dt * 3.4);
+			const stirK = stir ? 1 - Math.exp(-dt * 16) : 0;
 			for (let i = 0; i < leaves.length; i++) {
 				const leaf = leaves[i];
 				if (!leaf.alive) {
@@ -758,12 +778,13 @@ const leafZone = zone === "other" ? "off" : zone;
 					Math.sin(t * leaf.f1 + leaf.phase) * (0.55 + 0.45 * Math.sin(t * leaf.f2 + leaf.phase * 1.7));
 				const tilt = Math.abs(flutter);
 				const stall = leaf.kind === "ginkgo" ? 0.5 + 0.5 * tilt : 0.62 + 0.38 * tilt;
-				leaf.boost *= Math.exp(-dt * 0.85);
-				leaf.gustVX *= Math.exp(-dt * (leaf.blown ? 1.15 : leaf.free ? 0.55 : 1.8));
-				leaf.gustVY *= Math.exp(-dt * (leaf.blown ? 1.15 : leaf.free ? 0.55 : 1.8));
-				leaf.spinBoost *= Math.exp(-dt * 2.1);
-				leaf.windRx *= Math.exp(-dt * 3.4);
-				leaf.windRy *= Math.exp(-dt * 3.4);
+				leaf.boost *= decayBoost;
+				const gustDecay = leaf.blown ? decayGustBlown : leaf.free ? decayGustFree : decayGust;
+				leaf.gustVX *= gustDecay;
+				leaf.gustVY *= gustDecay;
+				leaf.spinBoost *= decaySpin;
+				leaf.windRx *= decayWind;
+				leaf.windRy *= decayWind;
 				if (stir) {
 					const lx = leaf.x + leaf.knockX;
 					const ly = leaf.y + leaf.knockY;
@@ -787,7 +808,7 @@ const leafZone = zone === "other" ? "off" : zone;
 						leaf.free = true;
 						const wantX = clamp(wind.vx * 0.5, -WIND_CARRY_X, WIND_CARRY_X);
 						const wantY = clamp(wind.vy * 0.38, -WIND_CARRY_Y, WIND_CARRY_Y);
-						const k = falloff * (1 - Math.exp(-dt * 16));
+						const k = falloff * stirK;
 						leaf.gustVX += (wantX - leaf.gustVX) * k;
 						leaf.gustVY += (wantY - leaf.gustVY) * k;
 						const swirl = (dx * wind.vy - dy * wind.vx) / Math.max(dist, 18);

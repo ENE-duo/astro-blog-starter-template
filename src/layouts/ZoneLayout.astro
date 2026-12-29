@@ -104,6 +104,7 @@ const downHint =
 		easeOutCubic,
 		lockGardenScroll,
 		markGardenVtActive,
+		onEachPage,
 		recoverStuckNavigation,
 		setGardenVt,
 		unlockGardenScroll,
@@ -124,16 +125,43 @@ const downHint =
 	let zoneOriginTone = "";
 
 	const shell = () => document.querySelector<HTMLElement>("[data-zone-shell]");
-	const axisEl = () => document.querySelector<HTMLElement>("[data-growth-axis][data-mode='zone']");
+	const zoneChargeMq = window.matchMedia("(max-width: 768px)");
+
+	const collectZoneNodes = (root: HTMLElement) => {
+		const nav = root.querySelector<HTMLElement>("[data-growth-axis][data-mode='zone']");
+		const edge = (dir: "up" | "down") => ({
+			nodes: [
+				root.querySelector<HTMLElement>(`[data-charge="${dir}"]`),
+				root.querySelector<HTMLElement>(`[data-charge-flora="${dir}"]`),
+			].filter((el): el is HTMLElement => !!el),
+			value: "",
+		});
+		return {
+			root,
+			nav,
+			sap: nav?.querySelector<HTMLElement>(".axis-sap") ?? null,
+			top: root.querySelector<HTMLElement>(".overscroll-hint--top"),
+			bottom: root.querySelector<HTMLElement>(".overscroll-hint--bottom"),
+			edges: { up: edge("up"), down: edge("down") },
+			upZone: root.dataset.upZone || "",
+			downZone: root.dataset.downZone || "",
+			activeZone: root.dataset.activeZone || "",
+			canUp: Boolean(root.dataset.upUrl),
+			canDown: Boolean(root.dataset.downUrl),
+			pulse: "",
+		};
+	};
+	let zone: ReturnType<typeof collectZoneNodes> | null = null;
 
 	/** Only while damping at edge — up shows top hint, down shows bottom */
 	const wakeHint = (dir: "up" | "down") => {
-		const top = document.querySelector<HTMLElement>(".overscroll-hint--top");
-		const bottom = document.querySelector<HTMLElement>(".overscroll-hint--bottom");
+		if (!zone) return;
+		const { top, bottom } = zone;
 		top?.classList.toggle("is-awake", dir === "up");
 		bottom?.classList.toggle("is-awake", dir === "down");
 		window.clearTimeout(hintSleepTimer);
 		hintSleepTimer = window.setTimeout(() => {
+			hintSleepTimer = 0;
 			top?.classList.remove("is-awake");
 			bottom?.classList.remove("is-awake");
 		}, 1000);
@@ -141,9 +169,9 @@ const downHint =
 
 	const sleepHints = () => {
 		window.clearTimeout(hintSleepTimer);
-		document.querySelectorAll<HTMLElement>(".overscroll-hint").forEach((el) => {
-			el.classList.remove("is-awake");
-		});
+		hintSleepTimer = 0;
+		zone?.top?.classList.remove("is-awake");
+		zone?.bottom?.classList.remove("is-awake");
 	};
 
 	/** Neighbor dot: zone hub or Seed — sap stays in active ↔ adjacent only */
@@ -175,6 +203,9 @@ const downHint =
 
 	const pulseChargePair = (nav: HTMLElement, originZone: string, targetZone: string) => {
 		clearChargePulse(nav);
+		nav.querySelectorAll(".growth-node.is-lit:not(.is-active), .growth-seed.is-lit").forEach((el) => {
+			el.classList.remove("is-lit");
+		});
 		const active = nav.querySelector<HTMLElement>(".growth-node.is-active");
 		const origin = originZone ? hubForZone(nav, originZone) : active;
 		const target = hubForZone(nav, targetZone);
@@ -186,9 +217,8 @@ const downHint =
 
 	/** Geometry: active → down neighbor; active → up neighbor (no Grow→Home escape) */
 	const layoutSapTracks = () => {
-		const nav = axisEl();
-		const root = shell();
-		if (!nav || !root) return;
+		if (!zone?.nav) return;
+		const { nav, root } = zone;
 
 		const down = nav.querySelector<HTMLElement>("[data-sap-down]");
 		const up = nav.querySelector<HTMLElement>("[data-sap-up]");
@@ -227,100 +257,88 @@ const downHint =
 	};
 
 	/** Sync reading + overscroll charge into adjacent-segment sap (no layout thrash). */
+	const setEdgeCharge = (dir: "up" | "down", ratio: number) => {
+		if (!zone) return;
+		const edge = zone.edges[dir];
+		const value = ratio.toFixed(4);
+		if (value === edge.value) return;
+		edge.value = value;
+		for (const el of edge.nodes) {
+			el.style.setProperty("--charge", value);
+			el.classList.toggle("is-active", ratio > 0.02);
+		}
+	};
+
 	const syncSap = () => {
-		const nav = axisEl();
-		const root = shell();
-		if (!nav || !root) return;
-
-		const canUp = Boolean(root.dataset.upUrl);
-		const canDown = Boolean(root.dataset.downUrl);
-		const upZone = root.dataset.upZone || "";
-		const downZone = root.dataset.downZone || "";
-		const activeZone = root.dataset.activeZone || "";
-		const upR = canUp ? easeOutCubic(clamp01(chargeUp / CHARGE_MAX)) : 0;
-		const downR = canDown ? easeOutCubic(clamp01(chargeDown / CHARGE_MAX)) : 0;
+		if (!zone?.nav) return;
+		const { nav, root, sap, upZone, downZone, activeZone, canUp, canDown } = zone;
+		const upLinear = clamp01(chargeUp / CHARGE_MAX);
+		const downLinear = clamp01(chargeDown / CHARGE_MAX);
+		const upR = canUp ? easeOutCubic(upLinear) : 0;
+		const downR = canDown ? easeOutCubic(downLinear) : 0;
 		const sapDown = canDown ? clamp01(readProgress + (1 - readProgress) * downR) : 0;
-		const sapUp = upR;
 
-		const sap = nav.querySelector<HTMLElement>(".axis-sap");
-		const downStr = sapDown.toFixed(4);
-		const upStr = sapUp.toFixed(4);
-		/* Sap layer owns juice vars (nav/root duplicates were redundant) */
-		sap?.style.setProperty("--sap-down", downStr);
-		sap?.style.setProperty("--sap-up", upStr);
+		const { theme, ink } = document.documentElement.dataset;
+		const toneKey = `${theme}|${ink}|${activeZone}`;
+		if (toneKey !== zoneToneKey || !zoneOriginTone) {
+			zoneOriginTone =
+				(accentForZone(nav, activeZone) || baseZoneAccent || "").trim() ||
+				getComputedStyle(root).getPropertyValue("--zoneAccent").trim();
+			if (zoneOriginTone) {
+				zoneToneKey = toneKey;
+				nav.style.setProperty("--activeAccent", zoneOriginTone);
+				sap?.style.setProperty("--sap-accent", zoneOriginTone);
+			}
+		}
+
+		setEdgeCharge("up", upLinear);
+		setEdgeCharge("down", downLinear);
+		sap?.style.setProperty("--sap-down", sapDown.toFixed(4));
+		sap?.style.setProperty("--sap-up", upR.toFixed(4));
 
 		const chargingUp = upR > 0.03;
 		const chargingDown = downR > 0.03;
 		nav.classList.toggle("is-charging-up", chargingUp);
 		nav.classList.toggle("is-charging-down", chargingDown);
-		nav.classList.toggle("has-sap-flow", sapDown > 0.04 || sapUp > 0.04);
+		nav.classList.toggle("has-sap-flow", sapDown > 0.04 || upR > 0.04);
 
-		const toneKey = `${document.documentElement.dataset.theme}|${document.documentElement.dataset.ink}|${activeZone}`;
-		if (toneKey !== zoneToneKey || !zoneOriginTone) {
-			zoneOriginTone =
-				(accentForZone(nav, activeZone) || baseZoneAccent || "").trim() ||
-				getComputedStyle(root).getPropertyValue("--zoneAccent").trim();
-			if (zoneOriginTone) zoneToneKey = toneKey;
-		}
-		if (zoneOriginTone) {
-			nav.style.setProperty("--activeAccent", zoneOriginTone);
-			sap?.style.setProperty("--sap-accent", zoneOriginTone);
-		}
-		if (activeZone) root.style.setProperty("--zoneAccent", `var(--${activeZone}Accent)`);
-
-		if (chargingUp && upZone) {
-			pulseChargePair(nav, activeZone, upZone);
-		} else if (chargingDown && downZone) {
-			pulseChargePair(nav, activeZone, downZone);
+		const target = chargingUp && upZone ? upZone : chargingDown && downZone ? downZone : "";
+		if (target === zone.pulse) return;
+		zone.pulse = target;
+		if (target) {
+			pulseChargePair(nav, activeZone, target);
 		} else {
 			clearChargePulse(nav);
 			nav.querySelectorAll(".growth-node.is-lit:not(.is-active), .growth-seed.is-lit").forEach((el) => {
 				el.classList.remove("is-lit");
 			});
 		}
-		/* layoutSapTracks only on bind/resize — never per charge/scroll frame */
 	};
 
 	let sapRaf = 0;
+	let readDirty = false;
 	const scheduleSap = () => {
-		if (sapRaf) return;
+		if (sapRaf || navigating) return;
 		sapRaf = window.requestAnimationFrame(() => {
 			sapRaf = 0;
+			if (readDirty) {
+				readDirty = false;
+				const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+				readProgress = clamp01(Math.max(0, window.scrollY) / max);
+			}
 			syncSap();
 		});
 	};
 
 	const updateReadProgress = () => {
-		const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-		readProgress = clamp01(Math.max(0, window.scrollY) / max);
-		scheduleSap();
-	};
-
-	const setEdgeCharge = (dir: "up" | "down", ratio: number) => {
-		const bar = document.querySelector<HTMLElement>(`[data-charge="${dir}"]`);
-		if (bar) {
-			bar.style.setProperty("--charge", ratio.toFixed(4));
-			bar.classList.toggle("is-active", ratio > 0.02);
-		}
-		const flora = document.querySelector<HTMLElement>(`[data-charge-flora="${dir}"]`);
-		if (flora) {
-			flora.style.setProperty("--charge", ratio.toFixed(4));
-			flora.classList.toggle("is-active", ratio > 0.02);
-		}
-	};
-
-	const publishCharge = () => {
-		const upR = clamp01(chargeUp / CHARGE_MAX);
-		const downR = clamp01(chargeDown / CHARGE_MAX);
-		setEdgeCharge("up", upR);
-		setEdgeCharge("down", downR);
+		readDirty = true;
 		scheduleSap();
 	};
 
 	const resetCharge = () => {
 		chargeUp = 0;
 		chargeDown = 0;
-		publishCharge();
+		scheduleSap();
 	};
 
 	const startDecay = () => {
@@ -339,7 +357,7 @@ const downHint =
 				chargeDown = Math.max(0, chargeDown - delta);
 				alive = alive || chargeDown > 0;
 			}
-			publishCharge();
+			scheduleSap();
 			if (alive) decayTimer = window.requestAnimationFrame(step);
 			else decayTimer = 0;
 		};
@@ -356,6 +374,11 @@ const downHint =
 			el.classList.remove("is-charge-bloom", "is-active");
 			el.style.setProperty("--charge", "0");
 		});
+		if (zone) {
+			zone.edges.up.value = "";
+			zone.edges.down.value = "";
+			scheduleSap();
+		}
 		unlockGardenScroll();
 		clearGardenVt();
 		clearGardenVtActive();
@@ -369,6 +392,10 @@ const downHint =
 		lockGardenScroll();
 		if (decayTimer) window.cancelAnimationFrame(decayTimer);
 		decayTimer = 0;
+		if (sapRaf) window.cancelAnimationFrame(sapRaf);
+		sapRaf = 0;
+		readDirty = false;
+		syncSap();
 		const bloomDir = chargeUp >= chargeDown ? "up" : "down";
 		const flora = document.querySelector<HTMLElement>(`[data-charge-flora="${bloomDir}"]`);
 		const bar = document.querySelector<HTMLElement>(`[data-charge="${bloomDir}"]`);
@@ -390,17 +417,17 @@ const downHint =
 				triggerLeafGust?: (dir: GardenVtDir, target?: string) => void;
 			}
 		).__dwoLeaves?.gust?.(dir, lifeTarget);
-		/* Keep bloom stroke at 100% through VT — don't publishCharge(0) yet */
+		/* Keep bloom stroke at 100% through VT — don't resetCharge yet */
 		sleepHints();
 		recoverStuckNavigation(stayPath, () => navigating, abortNavigate);
 		void Promise.resolve(navigate(url, { info: { gardenVt: dir } })).catch(abortNavigate);
 	};
 
 	/** Mobile: no overscroll charge — navigate via dock / axis taps only */
-	const chargeAllowed = () => !window.matchMedia("(max-width: 768px)").matches;
+	const chargeAllowed = () => !zoneChargeMq.matches;
 
 	const applyCharge = (dir: "up" | "down", delta: number) => {
-		const root = shell();
+		const root = zone?.root;
 		if (!root || navigating || !chargeAllowed()) return;
 
 		if (dir === "up") {
@@ -410,8 +437,8 @@ const downHint =
 			chargeUp = Math.min(CHARGE_MAX, chargeUp + delta);
 			playChargeTick(chargeUp / CHARGE_MAX);
 			wakeHint("up");
-			publishCharge();
-			if (chargeUp >= CHARGE_MAX) go(url, "up");
+			scheduleSap();
+			if (chargeUp >= CHARGE_MAX) return go(url, "up");
 		} else {
 			const url = root.dataset.downUrl || "";
 			if (!url) return;
@@ -419,10 +446,10 @@ const downHint =
 			chargeDown = Math.min(CHARGE_MAX, chargeDown + delta);
 			playChargeTick(chargeDown / CHARGE_MAX);
 			wakeHint("down");
-			publishCharge();
+			scheduleSap();
 			/* Root → Seed uses rail morph; other downs stay vertical */
 			if (chargeDown >= CHARGE_MAX) {
-				go(url, root.dataset.downZone === "seed" ? "rail" : "down");
+				return go(url, root.dataset.downZone === "seed" ? "rail" : "down");
 			}
 		}
 		startDecay();
@@ -432,57 +459,53 @@ const downHint =
 		chromeAbort?.abort();
 		navigating = false;
 		readProgress = 0;
+		const root = shell();
+		zone = root ? collectZoneNodes(root) : null;
+		zoneToneKey = "";
 		sleepHints();
 		resetChargeSfx();
 		resetCharge();
 
-		const root = shell();
-		if (!root) return;
-
-		const activeZone = root.dataset.activeZone || "";
+		if (!root || !zone) return;
+		const nodes = zone;
+		const activeZone = nodes.activeZone;
 		if (activeZone) root.style.setProperty("--zoneAccent", `var(--${activeZone}Accent)`);
 		baseZoneAccent = activeZone ? `var(--${activeZone}Accent)` : "";
 
 		chromeAbort = new AbortController();
 		const { signal } = chromeAbort;
-		let ticking = false;
 
-		window.addEventListener(
-			"scroll",
-			() => {
-				if (ticking) return;
-				ticking = true;
-				window.requestAnimationFrame(() => {
-					ticking = false;
-					updateReadProgress();
-				});
-			},
-			{ passive: true, signal },
-		);
+		window.addEventListener("scroll", updateReadProgress, { passive: true, signal });
 		window.addEventListener(
 			"resize",
 			() => {
 				layoutSapTracks();
-				scheduleSap();
+				updateReadProgress();
 			},
 			{ signal },
 		);
+		const relayout = () => {
+			if (signal.aborted) return;
+			layoutSapTracks();
+			updateReadProgress();
+		};
+		void document.fonts.ready.then(relayout);
+		if (document.readyState !== "complete") window.addEventListener("load", relayout, { signal });
 
 		if (chargeAllowed()) {
+			const { canUp, canDown } = nodes;
 			window.addEventListener(
 				"wheel",
 				(event) => {
 					if (navigating) return;
 					const dy = event.deltaY;
-					const canUp = Boolean(root.dataset.upUrl);
-					const canDown = Boolean(root.dataset.downUrl);
 					if (dy < 0 && atTop() && canUp) {
 						event.preventDefault();
 						applyCharge("up", -dy);
 					} else if (dy > 0 && atBottom() && canDown) {
 						event.preventDefault();
 						applyCharge("down", dy);
-					} else if (!atTop() && !atBottom()) {
+					} else if ((chargeUp > 0 || chargeDown > 0 || hintSleepTimer) && !atTop() && !atBottom()) {
 						resetCharge();
 						sleepHints();
 					}
@@ -505,11 +528,9 @@ const downHint =
 					const y = event.touches[0].clientY;
 					const dy = touchY - y;
 					touchY = y;
-					const canUp = Boolean(root.dataset.upUrl);
-					const canDown = Boolean(root.dataset.downUrl);
 					if (dy < 0 && atTop() && canUp) applyCharge("up", -dy * 1.6);
 					else if (dy > 0 && atBottom() && canDown) applyCharge("down", dy * 1.6);
-					else if (!atTop() && !atBottom()) sleepHints();
+					else if (hintSleepTimer && !atTop() && !atBottom()) sleepHints();
 				},
 				{ passive: true, signal },
 			);
@@ -519,9 +540,8 @@ const downHint =
 		updateReadProgress();
 	};
 
-	bindZoneChrome();
-	document.addEventListener("astro:page-load", bindZoneChrome);
-	window.matchMedia("(max-width: 768px)").addEventListener("change", bindZoneChrome);
+	onEachPage(bindZoneChrome);
+	zoneChargeMq.addEventListener("change", bindZoneChrome);
 </script>
 
 <style is:global>

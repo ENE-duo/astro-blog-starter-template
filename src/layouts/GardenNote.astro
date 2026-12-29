@@ -131,6 +131,21 @@ const mastDescItalic = !series;
 		});
 	};
 
+	// Videos swapped in by the client router can stay stuck at 0:00 until a full reload;
+	// re-arm them so the first visit loads metadata and poster normally.
+	const armNoteVideos = () => {
+		document.querySelectorAll<HTMLVideoElement>(".garden-note__body video").forEach((video) => {
+			if (video.dataset.noteVideo !== undefined) return;
+			video.dataset.noteVideo = "";
+			video.muted = video.hasAttribute("muted");
+			if (video.readyState === 0) video.load();
+		});
+	};
+
 	bindNoteCopy();
-	document.addEventListener("astro:page-load", bindNoteCopy);
+	armNoteVideos();
+	document.addEventListener("astro:page-load", () => {
+		bindNoteCopy();
+		armNoteVideos();
+	});
 </script>

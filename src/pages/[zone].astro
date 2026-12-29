@@ -432,28 +432,30 @@ const sproutSections = [
 	</article>
 </ZoneLayout>
 
-<script is:inline>
-	const bindNoteClips = () => {
+<script>
+	import { onEachPage } from "../lib/garden-vt";
+
+	onEachPage(() => {
 		document.querySelectorAll<HTMLDetailsElement>(".garden-note-clip").forEach((clip) => {
-			if (clip.dataset.bound === "1") return;
-			clip.dataset.bound = "1";
 			clip.addEventListener("toggle", () => {
 				if (clip.open) return;
 				clip.querySelectorAll("video").forEach((video) => video.pause());
 			});
 		});
-	};
-	bindNoteClips();
-	document.addEventListener("astro:page-load", bindNoteClips);
+	});
 </script>
 
 {
 	isSprout && (
 		<script>
+			import { onEachPage } from "../lib/garden-vt";
+
+			let boardAbort: AbortController | null = null;
 			const bindSproutBoard = () => {
+				boardAbort?.abort();
 				const board = document.querySelector(".sprout-board");
-				if (!(board instanceof HTMLElement) || board.dataset.bound === "1") return;
-				board.dataset.bound = "1";
+				if (!(board instanceof HTMLElement)) return;
+				boardAbort = new AbortController();
 
 				const track = board.querySelector(".sprout-track");
 				const viewport = board.querySelector(".sprout-viewport");
@@ -539,7 +541,7 @@ const sproutSections = [
 					if (!section || !order.includes(section)) return;
 					if (busy) return;
 					paint(section, dir);
-				}) as EventListener);
+				}) as EventListener, { signal: boardAbort.signal });
 
 				const sectionFromUrl = () => {
 					const fromQuery = new URLSearchParams(window.location.search).get("section");
@@ -606,12 +608,7 @@ const sproutSections = [
 				});
 			};
 
-			bindSproutBoard();
-			document.addEventListener("astro:page-load", () => {
-				const board = document.querySelector<HTMLElement>(".sprout-board");
-				if (board) board.dataset.bound = "";
-				bindSproutBoard();
-			});
+			onEachPage(bindSproutBoard);
 		</script>
 	)
 }
