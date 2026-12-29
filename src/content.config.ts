@@ -2,20 +2,6 @@ import { glob } from "astro/loaders";
 import { defineCollection } from "astro:content";
 import { z } from "astro/zod";
 
-const blog = defineCollection({
-	// Load Markdown and MDX files in the `src/content/blog/` directory.
-	loader: glob({ base: "./src/content/blog", pattern: "**/*.{md,mdx}" }),
-	// Type-check frontmatter using a schema
-	schema: z.object({
-		title: z.string(),
-		description: z.string(),
-		// Transform string to Date object
-		pubDate: z.coerce.date(),
-		updatedDate: z.coerce.date().optional(),
-		heroImage: z.string().optional(),
-	}),
-});
-
 /** Grow notes: one Markdown file per note; `project` groups them on the /grow/ list. */
 const grow = defineCollection({
 	loader: glob({ base: "./src/content/grow", pattern: "**/*.md" }),
@@ -27,6 +13,18 @@ const grow = defineCollection({
 		order: z.number().default(100),
 		video: z.string().optional(),
 		poster: z.string().optional(),
+		/** Several clips shown side by side under 「观看现场视频」; falls back to video/poster when absent. */
+		videos: z
+			.array(
+				z.object({
+					src: z.string(),
+					poster: z.string().optional(),
+					caption: z.string().optional(),
+					/** Portrait clip; kept narrower than a landscape one. */
+					portrait: z.boolean().optional(),
+				}),
+			)
+			.optional(),
 	}),
 });
 
@@ -41,4 +39,4 @@ const root = defineCollection({
 	}),
 });
 
-export const collections = { blog, grow, rootNotes: root };
+export const collections = { grow, rootNotes: root };

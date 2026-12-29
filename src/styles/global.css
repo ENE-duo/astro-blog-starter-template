@@ -5,13 +5,6 @@
  */
 
 :root {
-	--accent-dark: var(--ink);
-	--black: 47, 48, 48;
-	--gray: 111, 109, 104;
-	--gray-light: 228, 223, 214;
-	--gray-dark: 47, 48, 48;
-	--gray-gradient: color-mix(in srgb, var(--bg-soft) 50%, var(--bg));
-	--box-shadow: var(--shadow);
 	--page-width: 960px;
 	--page-gutter: 1.5rem;
 }

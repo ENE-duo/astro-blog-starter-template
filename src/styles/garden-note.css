@@ -279,6 +279,10 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 }
 
 .garden-note-group__title {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 1rem;
 	margin: 0 0 1.1rem;
 	color: var(--ink);
 	font-size: 1em;
@@ -382,6 +386,61 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 	margin: 0.65em 0 0;
 	border-radius: 8px;
 	background: var(--bg-soft);
+}
+
+/* 列表里多个视频并排：横屏一侧更宽，竖屏一侧较窄，窄屏改成上下排 */
+.garden-note-clip__videos {
+	display: flex;
+	align-items: flex-end;
+	gap: 0.75rem;
+	margin: 0.65em 0 0;
+}
+
+.garden-note-clip__item {
+	margin: 0;
+	min-width: 0;
+}
+
+.garden-note-clip__item.is-landscape {
+	flex: 1.7 1 0;
+	max-width: 440px;
+}
+
+.garden-note-clip__item.is-portrait {
+	flex: 1 1 0;
+	max-width: 240px;
+}
+
+.garden-note-clip__videos .garden-note-entry__media {
+	width: 100%;
+	margin: 0;
+}
+
+.garden-note-clip__caption {
+	margin-top: 0.4em;
+	color: var(--ink-muted);
+	font-size: 0.86em;
+	font-style: italic;
+	line-height: 1.5;
+	text-align: center;
+}
+
+@media (max-width: 768px) {
+	.garden-note-clip__videos {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.9rem;
+	}
+
+	.garden-note-clip__item.is-landscape {
+		width: min(100%, 440px);
+		flex: none;
+	}
+
+	.garden-note-clip__item.is-portrait {
+		width: min(100%, 280px);
+		flex: none;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -629,6 +688,73 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 	font-style: italic;
 	line-height: 1.6;
 	text-align: center;
+}
+
+/* 正文视频：沿用 .note-figure，补 video、竖屏限宽和并排 */
+.garden-note__body .note-figure video {
+	display: block;
+	width: 100%;
+	height: auto;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--bg-soft, #000);
+}
+
+/* 竖屏视频单独出现时，限宽约 360px 并居中，避免占满一屏 */
+.garden-note__body .note-figure--portrait {
+	max-width: 360px;
+	margin-left: auto;
+	margin-right: auto;
+}
+
+/* 并排：左右排列，底部对齐，图注各自居中 */
+.garden-note__body .note-video-pair {
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	gap: 1rem;
+	margin: 1.4em 0 1.8em;
+}
+
+.garden-note__body .note-video-pair > .note-figure {
+	margin: 0;
+	min-width: 0;
+}
+
+/* 横屏一侧更宽，竖屏一侧较窄 */
+.garden-note__body .note-video-pair > .note-figure--landscape {
+	flex: 1.75 1 0;
+}
+
+.garden-note__body .note-video-pair > .note-figure--portrait {
+	flex: 1 1 0;
+	max-width: 360px;
+	margin-left: 0;
+	margin-right: 0;
+}
+
+/* 两个都是竖屏时等宽 */
+.garden-note__body .note-video-pair:not(:has(.note-figure--landscape)) > .note-figure--portrait {
+	flex: 1 1 0;
+}
+
+/* 窄屏改成上下排 */
+@media (max-width: 768px) {
+	.garden-note__body .note-video-pair {
+		flex-direction: column;
+		align-items: center;
+		gap: 1.2rem;
+	}
+
+	.garden-note__body .note-video-pair > .note-figure--landscape {
+		width: 100%;
+		flex: none;
+	}
+
+	.garden-note__body .note-video-pair > .note-figure--portrait {
+		width: min(100%, 360px);
+		flex: none;
+	}
 }
 
 .garden-note__body .note-diagram {
@@ -1043,4 +1169,14 @@ html:active-view-transition .sprout-board .chat-note a .chat-link__arrow {
 	.garden-note__body a {
 		transition: none;
 	}
+}
+
+.garden-note-group__date {
+	flex-shrink: 0;
+	color: var(--ink-muted);
+	font-family: "Cascadia Code", "Cascadia Mono", ui-monospace, monospace;
+	font-size: 1em;
+	font-weight: 400;
+	letter-spacing: 0;
+	white-space: nowrap;
 }

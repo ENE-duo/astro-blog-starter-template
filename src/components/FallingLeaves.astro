@@ -246,7 +246,6 @@ const leafZone = zone === "other" ? "off" : zone;
 		root: HTMLElement;
 		stop: () => void;
 		sync: () => void;
-		push?: (box: { left: number; right: number; top: number; bottom: number; strength: number }) => void;
 		gust?: (dir: "up" | "down" | "rail", target?: string) => void;
 	}
 
@@ -269,7 +268,6 @@ const leafZone = zone === "other" ? "off" : zone;
 	const host = window as Window & {
 		__dwoLeaves?: LeafApi;
 		__dwoLeavesBound?: boolean;
-		triggerLeafBurst?: (count?: number) => void;
 		triggerLeafGust?: (dir: "up" | "down" | "rail", target?: string) => void;
 		__dwoLeafPair?: Pair;
 		__dwoLeafWind?: {
@@ -875,22 +873,6 @@ const leafZone = zone === "other" ? "off" : zone;
 			else start();
 		};
 
-		const triggerLeafBurst = (count = 2) => {
-			if (quiet() || current === "off" || !placed) return;
-			const n = clamp(count, 0, BURST_MAX);
-			let spawned = 0;
-			for (const leaf of leaves) {
-				if (spawned >= n) break;
-				if (!leaf.burst || leaf.alive) continue;
-				leaf.enabled = true;
-				spawn(leaf, true);
-				leaf.y = rand(-leaf.size * 0.2, Math.min(36, viewH * 0.05));
-				paint(leaf, performance.now() / 1000, 0, 0, true);
-				spawned++;
-			}
-			start();
-		};
-
 		const gustVector = (dir: "up" | "down" | "rail", target?: string) => {
 			if (dir === "up") return { vx: rand(-28, 28), vy: -1 };
 			if (dir === "down") return { vx: rand(-28, 28), vy: 1 };
@@ -956,32 +938,9 @@ const leafZone = zone === "other" ? "off" : zone;
 			start();
 		};
 
-		host.triggerLeafBurst = triggerLeafBurst;
 		host.triggerLeafGust = triggerLeafGust;
-		const push = (box: { left: number; right: number; top: number; bottom: number; strength: number }) => {
-			if (quiet() || box.right <= box.left) return;
-			const reach = 28;
-			for (const leaf of leaves) {
-				if (!leaf.alive || leaf.fade > 0) continue;
-				const x = leaf.x + leaf.knockX;
-				const y = leaf.y + leaf.knockY;
-				const half = leaf.size * 0.5;
-				if (x + half < box.left - reach || x - half > box.right + reach) continue;
-				if (y + half < box.top - reach || y - half > box.bottom + reach) continue;
-				const inside = x >= box.left - half && x <= box.right + half;
-				const nearEdge = Math.abs(x - box.right);
-				const force = (inside ? 520 : 260 * Math.max(0, 1 - nearEdge / (reach + half))) * box.strength;
-				if (force <= 0) continue;
-				const mid = (box.top + box.bottom) / 2;
-				const vertical = y < mid ? -1 : 1;
-				leaf.knockVX = Math.max(leaf.knockVX, force);
-				leaf.knockVY += vertical * force * 0.28 * (1 / 60) * 8;
-				leaf.spinV += (Math.random() < 0.5 ? -1 : 1) * 0.8;
-				if (inside && x < box.right) leaf.knockX = Math.max(leaf.knockX, box.right + half + 6 - leaf.x);
-			}
-		};
 
-		const api: LeafApi = { root, stop, sync, push, gust: triggerLeafGust };
+		const api: LeafApi = { root, stop, sync, gust: triggerLeafGust };
 		host.__dwoLeaves = api;
 		if (!host.__dwoLeavesBound) {
 			host.__dwoLeavesBound = true;

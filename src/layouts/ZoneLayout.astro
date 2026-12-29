@@ -44,6 +44,7 @@ const downHint =
 	<div
 		class="zone-shell"
 		data-zone-shell
+		data-note={hubHref ? true : undefined}
 		data-active-zone={activeZone}
 		data-up-url={upTarget}
 		data-down-url={downTarget}
@@ -119,6 +120,8 @@ const downHint =
 	let hintSleepTimer = 0;
 	let navigating = false;
 	let baseZoneAccent = "";
+	let zoneToneKey = "";
+	let zoneOriginTone = "";
 
 	const shell = () => document.querySelector<HTMLElement>("[data-zone-shell]");
 	const axisEl = () => document.querySelector<HTMLElement>("[data-growth-axis][data-mode='zone']");
@@ -252,12 +255,16 @@ const downHint =
 		nav.classList.toggle("is-charging-down", chargingDown);
 		nav.classList.toggle("has-sap-flow", sapDown > 0.04 || sapUp > 0.04);
 
-		const originTone =
-			(accentForZone(nav, activeZone) || baseZoneAccent || "").trim() ||
-			getComputedStyle(root).getPropertyValue("--zoneAccent").trim();
-		if (originTone) {
-			nav.style.setProperty("--activeAccent", originTone);
-			sap?.style.setProperty("--sap-accent", originTone);
+		const toneKey = `${document.documentElement.dataset.theme}|${document.documentElement.dataset.ink}|${activeZone}`;
+		if (toneKey !== zoneToneKey || !zoneOriginTone) {
+			zoneOriginTone =
+				(accentForZone(nav, activeZone) || baseZoneAccent || "").trim() ||
+				getComputedStyle(root).getPropertyValue("--zoneAccent").trim();
+			if (zoneOriginTone) zoneToneKey = toneKey;
+		}
+		if (zoneOriginTone) {
+			nav.style.setProperty("--activeAccent", zoneOriginTone);
+			sap?.style.setProperty("--sap-accent", zoneOriginTone);
 		}
 		if (activeZone) root.style.setProperty("--zoneAccent", `var(--${activeZone}Accent)`);
 

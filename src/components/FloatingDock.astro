@@ -243,6 +243,11 @@ const zoneLabel = activeZone.charAt(0).toUpperCase() + activeZone.slice(1);
 			background-color 0.2s ease,
 			transform 0.2s ease;
 	}
+	/* Keep the dock symbols on the system fallback face used before the Atkinson switch. */
+	.dock-home > span:first-child,
+	.dock-step__glyph {
+		font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+	}
 	.dock-home:hover,
 	.dock-home:focus-visible {
 		color: var(--ink);

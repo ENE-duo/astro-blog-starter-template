@@ -20,7 +20,7 @@ const [root, sprout, grow] = ZONES;
 		<div class="charge-bar charge-bar--top" data-charge="up" aria-hidden="true">
 			<span class="charge-bar__fill"></span>
 		</div>
-		<Header size="home" />
+		<Header />
 		<main class="garden">
 			<section class="garden-grid" aria-label="数字花园">
 				<aside class="manifesto" transition:name="garden-manifesto" transition:animate="none">
@@ -117,6 +117,9 @@ const [root, sprout, grow] = ZONES;
 	let homeNavigating = false;
 	let homeSapRaf = 0;
 	let homeTracksReady = false;
+	let homeToneKey = "";
+	let homeSeedTone = "";
+	let homeRootTone = "";
 	let sprout: SeedSproutController | null = null;
 
 	const homeShell = () => document.querySelector<HTMLElement>("[data-home-shell]");
@@ -170,9 +173,14 @@ const [root, sprout, grow] = ZONES;
 		sap?.style.setProperty("--sap-up", upStr);
 		nav.style.setProperty("--charge", chargeStr);
 
-		const seedTone = getComputedStyle(nav).getPropertyValue("--seedAccent").trim();
-		const rootTone = getComputedStyle(nav).getPropertyValue("--rootAccent").trim() || seedTone;
-		const tone = charging ? rootTone : seedTone;
+		const toneKey = `${document.documentElement.dataset.theme}|${document.documentElement.dataset.ink}`;
+		if (toneKey !== homeToneKey || !homeSeedTone) {
+			const cs = getComputedStyle(nav);
+			homeSeedTone = cs.getPropertyValue("--seedAccent").trim();
+			homeRootTone = cs.getPropertyValue("--rootAccent").trim() || homeSeedTone;
+			homeToneKey = toneKey;
+		}
+		const tone = charging ? homeRootTone : homeSeedTone;
 		sap?.style.setProperty("--sap-accent", tone);
 		if (shell) shell.style.setProperty("--zoneAccent", tone);
 

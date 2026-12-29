@@ -3,7 +3,7 @@ import GardenFlora from "../components/GardenFlora.astro";
 import ZoneLayout from "../layouts/ZoneLayout.astro";
 import { ZONES, type ZoneSlug } from "../consts";
 import { getCollection } from "astro:content";
-import { groupBySeries, noteMedia, uniqueHeadline } from "../lib/garden-note";
+import { groupBySeries, noteClips, uniqueHeadline } from "../lib/garden-note";
 import "../styles/zone-mast.css";
 import "../styles/garden-note.css";
 
@@ -17,15 +17,17 @@ const isGrow = zone.slug === "grow";
 const isRoot = zone.slug === "root";
 
 const growProjects = isGrow ? groupBySeries(await getCollection("grow")) : [];
-const rootSeries = isRoot ? groupBySeries(await getCollection("rootNotes")) : [];
+/** Project time span shown beside each Grow project title, like the Sprout work entry. */
+const PROJECT_PERIODS: Record<string, { label: string; datetime: string }> = {
+	MicroDuckmini: { label: "2026.12", datetime: "2026-12" },
+};
+const rootNotes = isRoot
+	? [...(await getCollection("rootNotes"))].sort(
+			(a, b) => b.data.order - a.data.order || a.data.title.localeCompare(b.data.title, "zh-CN"),
+		)
+	: [];
 
 const floraVariant = zone.slug as ZoneSlug;
-
-const emptyCopy: Record<ZoneSlug, string> = {
-	root: "还在土里蓄力，先去 Sprout 逛逛",
-	sprout: "这里还在酝酿中，可以先去 Sprout 逛逛",
-	grow: "还在土里蓄力，先去 Sprout 逛逛",
-};
 
 const sproutSections = [
 	{ id: "chat", label: "Chatting" },
@@ -328,7 +330,7 @@ const sproutSections = [
 					</div>
 				) : isRoot ? (
 					<div class="garden-note-list">
-						{rootSeries.flatMap((group) => group.notes).map((note) => (
+						{rootNotes.map((note) => (
 							<article class="garden-note-entry">
 								<header class="garden-note-entry__head">
 									<span class="garden-note-entry__dot" aria-hidden="true" />
@@ -340,7 +342,7 @@ const sproutSections = [
 							</article>
 						))}
 					</div>
-				) : isGrow ? (
+				) : (
 					<div class="garden-note-list">
 						{growProjects.map((project) => (
 							<section
@@ -351,10 +353,15 @@ const sproutSections = [
 									class="garden-note-group__title"
 									id={`grow-project-${project.name.toLowerCase().replace(/\s+/g, "-")}`}
 								>
-									{project.name}
+									<span>{project.name}</span>
+									{PROJECT_PERIODS[project.name] && (
+										<time class="garden-note-group__date" datetime={PROJECT_PERIODS[project.name].datetime}>
+											{PROJECT_PERIODS[project.name].label}
+										</time>
+									)}
 								</h2>
 								{project.notes.map((note) => {
-									const media = noteMedia(note);
+									const clips = noteClips(note);
 									return (
 									<article class="garden-note-entry">
 										<header class="garden-note-entry__head">
@@ -366,7 +373,7 @@ const sproutSections = [
 											</h3>
 										</header>
 										<p class="garden-note-entry__summary">{note.data.description}</p>
-										{media && (
+										{clips.length === 1 && (
 											<details class="garden-note-clip">
 												<summary class="garden-note-clip__toggle">
 													<span class="garden-note-clip__mark" aria-hidden="true" />
@@ -377,10 +384,41 @@ const sproutSections = [
 													controls
 													playsinline
 													preload="none"
-													poster={media.poster}
+													poster={clips[0].poster}
 												>
-													<source src={media.video} type="video/mp4" />
+													<source src={clips[0].src} type="video/mp4" />
 												</video>
+											</details>
+										)}
+										{clips.length > 1 && (
+											<details class="garden-note-clip">
+												<summary class="garden-note-clip__toggle">
+													<span class="garden-note-clip__mark" aria-hidden="true" />
+													<span class="garden-note-clip__label">观看现场视频</span>
+												</summary>
+												<div class="garden-note-clip__videos">
+													{clips.map((clip) => (
+														<figure
+															class:list={[
+																"garden-note-clip__item",
+																clip.portrait ? "is-portrait" : "is-landscape",
+															]}
+														>
+															<video
+																class="garden-note-entry__media"
+																controls
+																playsinline
+																preload="none"
+																poster={clip.poster}
+															>
+																<source src={clip.src} type="video/mp4" />
+															</video>
+															{clip.caption && (
+																<figcaption class="garden-note-clip__caption">{clip.caption}</figcaption>
+															)}
+														</figure>
+													))}
+												</div>
 											</details>
 										)}
 									</article>
@@ -389,28 +427,19 @@ const sproutSections = [
 							</section>
 						))}
 					</div>
-				) : (
-					<div class="zone-empty">
-						<p class="zone-empty__text">
-							{emptyCopy[floraVariant].split("Sprout")[0]}
-							<a href="/sprout/" class="zone-empty__link">Sprout</a>
-							{emptyCopy[floraVariant].split("Sprout")[1] ?? ""}
-						</p>
-					</div>
 				)
 			}
 	</article>
 </ZoneLayout>
 
-<script>
+<script is:inline>
 	const bindNoteClips = () => {
 		document.querySelectorAll<HTMLDetailsElement>(".garden-note-clip").forEach((clip) => {
 			if (clip.dataset.bound === "1") return;
 			clip.dataset.bound = "1";
 			clip.addEventListener("toggle", () => {
 				if (clip.open) return;
-				const video = clip.querySelector("video");
-				if (video) video.pause();
+				clip.querySelectorAll("video").forEach((video) => video.pause());
 			});
 		});
 	};
@@ -588,28 +617,6 @@ const sproutSections = [
 }
 
 <style>
-	.zone-empty {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 1rem;
-		margin: 0.35rem 0 0;
-		color: var(--ink-muted);
-		font-size: 1em;
-	}
-	.zone-empty__text {
-		margin: 0;
-		line-height: 1.7;
-	}
-	.zone-empty__link {
-		color: var(--sproutAccent);
-	}
-	@media (max-width: 768px) {
-		.zone-empty {
-			gap: 0.75rem;
-			font-size: 0.92em;
-		}
-	}
 	.sprout-board {
 		--sprout: var(--sproutAccent);
 		margin-top: 0.35rem;

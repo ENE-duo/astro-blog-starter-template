@@ -165,6 +165,16 @@ function refreshThemeAccents() {
 	});
 }
 
+function syncThemeButtons(theme: ThemeId) {
+	document.querySelectorAll<HTMLElement>("[data-theme-picker]").forEach((picker) => {
+		picker.dataset.current = theme;
+		picker.querySelectorAll<HTMLButtonElement>("[data-theme-id]").forEach((btn) => {
+			const on = btn.dataset.themeId === theme;
+			btn.setAttribute("aria-pressed", on ? "true" : "false");
+		});
+	});
+}
+
 export function persistTheme(theme: ThemeId) {
 	const previous = document.documentElement.getAttribute("data-theme");
 	if (previous && previous !== theme) markThemeSwitch();
@@ -175,20 +185,20 @@ export function persistTheme(theme: ThemeId) {
 	} catch {
 		/* private mode */
 	}
-	document.querySelectorAll<HTMLElement>("[data-theme-picker]").forEach((picker) => {
-		picker.dataset.current = theme;
-		picker.querySelectorAll<HTMLButtonElement>("[data-theme-id]").forEach((btn) => {
-			const on = btn.dataset.themeId === theme;
-			btn.setAttribute("aria-pressed", on ? "true" : "false");
-		});
-	});
+	syncThemeButtons(theme);
 }
 
 export function bootTheme() {
-	applyTheme(readStoredTheme());
-	applyInk(readStoredInk());
-	applyFx(readStoredFx());
-	syncFxToggles(readStoredFx());
+	const theme = readStoredTheme();
+	const ink = readStoredInk();
+	const fx = readStoredFx();
+	applyTheme(theme);
+	applyInk(ink);
+	applyFx(fx);
+	syncFxToggles(fx);
+	syncInkToggles(ink);
+	syncThemeButtons(theme);
+	refreshThemeAccents();
 }
 
 export function bindThemePickers() {
@@ -215,7 +225,4 @@ export function bindThemePickers() {
 			if (isThemeId(next)) persistTheme(next);
 		});
 	});
-	persistTheme(readStoredTheme());
-	persistInk(readStoredInk());
-	persistFx(readStoredFx());
 }

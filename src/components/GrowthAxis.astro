@@ -92,7 +92,6 @@ const feedsByZone: Record<ZoneSlug, ReadonlyArray<ZoneFeedItem>> = {
 					{mode === "home" && feeds.length > 0 && (
 						<ul class="growth-leaves">
 							{feeds.map((leaf, i) => {
-								const line = leaf.body ? `${leaf.title}  ·  ${leaf.body}` : leaf.title;
 								const isEmpty = Boolean(leaf.empty) || !leaf.body;
 								return (
 									<li class:list={["growth-leaf", i === feeds.length - 1 && "is-last", isEmpty && "is-empty"]}>
@@ -105,17 +104,7 @@ const feedsByZone: Record<ZoneSlug, ReadonlyArray<ZoneFeedItem>> = {
 											<span class="growth-leaf__rail" aria-hidden="true" />
 											<span class="growth-leaf__copy">
 												<span class="growth-leaf__track">
-													{isEmpty ? (
-														<span class="growth-leaf__preview is-static">{leaf.title}</span>
-													) : (
-														<>
-															<span class="growth-leaf__preview">{leaf.title}</span>
-															<span class="growth-leaf__marquee" data-marquee hidden aria-hidden="true">
-																<span class="growth-leaf__text">{line}</span>
-																<span class="growth-leaf__text">{line}</span>
-															</span>
-														</>
-													)}
+													<span class:list={["growth-leaf__preview", isEmpty && "is-static"]}>{leaf.title}</span>
 												</span>
 												{leaf.body && !isEmpty && (
 													<span class="growth-leaf__excerpt">{leaf.body}</span>
@@ -162,29 +151,6 @@ const feedsByZone: Record<ZoneSlug, ReadonlyArray<ZoneFeedItem>> = {
 		}
 	</a>
 </nav>
-
-<script>
-	/** Hover-only scroll; ~36px/s based on one copy width */
-	const MARQUEE_PX_PER_SEC = 36;
-
-	const measureMarquee = (el: HTMLElement) => {
-		const text = el.querySelector<HTMLElement>(".growth-leaf__text");
-		if (!text) return;
-		const unit = text.scrollWidth;
-		if (unit <= 0) return;
-		const duration = Math.max(8, Math.min(32, unit / MARQUEE_PX_PER_SEC));
-		el.style.setProperty("--marquee-duration", `${duration.toFixed(1)}s`);
-		el.classList.add("is-ready");
-	};
-
-	const initMarquee = () => {
-		document.querySelectorAll<HTMLElement>("[data-marquee]").forEach(measureMarquee);
-	};
-
-	initMarquee();
-	window.addEventListener("resize", initMarquee);
-	document.addEventListener("astro:page-load", initMarquee);
-</script>
 
 <style>
 	.growth-axis {
@@ -519,26 +485,6 @@ const feedsByZone: Record<ZoneSlug, ReadonlyArray<ZoneFeedItem>> = {
 	.growth-leaf__preview.is-static {
 		color: var(--ink-faint);
 	}
-	.growth-leaf__marquee {
-		position: absolute;
-		inset: 0 auto 0 0;
-		display: flex;
-		align-items: center;
-		width: max-content;
-		height: 100%;
-		opacity: 0;
-		pointer-events: none;
-		white-space: nowrap;
-		will-change: transform;
-	}
-	.growth-leaf__text {
-		display: inline-block;
-		flex: none;
-		padding-right: 2.4rem;
-		font-size: var(--leaf-fs);
-		line-height: var(--leaf-lh);
-		letter-spacing: 0.01em;
-	}
 	/* Idle: title only. Hover/focus: keep title, reveal excerpt */
 	.growth-leaf__link:hover:not(.is-empty),
 	.growth-leaf__link:focus:not(.is-empty),
@@ -554,9 +500,6 @@ const feedsByZone: Record<ZoneSlug, ReadonlyArray<ZoneFeedItem>> = {
 		background: var(--node-accent);
 		transform: translateY(-1px);
 	}
-	.growth-leaf__marquee {
-		display: none;
-	}
 	.growth-leaf__link:hover:not(.is-empty) .growth-leaf__excerpt,
 	.growth-leaf__link:focus:not(.is-empty) .growth-leaf__excerpt,
 	.growth-leaf__link:focus-visible:not(.is-empty) .growth-leaf__excerpt {
@@ -571,14 +514,6 @@ const feedsByZone: Record<ZoneSlug, ReadonlyArray<ZoneFeedItem>> = {
 	.growth-leaf__link:focus-visible {
 		outline: 2px solid var(--node-accent);
 		outline-offset: 2px;
-	}
-	@keyframes leaf-marquee-loop {
-		from {
-			transform: translateX(0);
-		}
-		to {
-			transform: translateX(-50%);
-		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.growth-node__hub,

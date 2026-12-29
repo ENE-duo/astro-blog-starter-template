@@ -7,7 +7,15 @@ export type SeriesNote = {
 		project?: string;
 		video?: string;
 		poster?: string;
+		videos?: NoteClip[];
 	};
+};
+
+export type NoteClip = {
+	src: string;
+	poster?: string;
+	caption?: string;
+	portrait?: boolean;
 };
 
 const FALLBACK_MEDIA: Record<string, { video: string; poster: string }> = {
@@ -20,6 +28,13 @@ const FALLBACK_MEDIA: Record<string, { video: string; poster: string }> = {
 export const noteMedia = (note: SeriesNote) => {
 	if (note.data.video) return { video: note.data.video, poster: note.data.poster };
 	return FALLBACK_MEDIA[note.id] ?? null;
+};
+
+/** Clips for the list fold: the videos array when present, otherwise the single video/poster. */
+export const noteClips = (note: SeriesNote): NoteClip[] => {
+	if (note.data.videos?.length) return note.data.videos;
+	const media = noteMedia(note);
+	return media ? [{ src: media.video, poster: media.poster }] : [];
 };
 
 const fold = (s: string) => s.replace(/[\s·•.:：\-—_/]/g, "").toLowerCase();

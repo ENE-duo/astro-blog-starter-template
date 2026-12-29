@@ -156,6 +156,20 @@ const { title, description, image } = Astro.props;
 				object-position: top left;
 			}
 
+			/* Hold the painted room under the incoming page so the backdrop never dips. */
+			html[data-theme="hearth"][data-hearth-hold]::view-transition-old(root) {
+				animation: garden-vt-hold var(--garden-vt) linear both;
+				z-index: 1;
+			}
+			html[data-theme="hearth"][data-hearth-hold]::view-transition-new(root) {
+				animation: garden-vt-fade-in 280ms ease-out both;
+				z-index: 2;
+			}
+			html[data-theme="hearth"]::view-transition-old(garden-manifesto),
+			html[data-theme="hearth"]::view-transition-new(garden-manifesto) {
+				background-color: transparent;
+			}
+
 			::view-transition-group(garden-manifesto) {
 				animation: none;
 				z-index: 5;
@@ -250,6 +264,8 @@ const { title, description, image } = Astro.props;
 				::view-transition-new(growth-axis),
 				::view-transition-group(growth-axis),
 				html[data-garden-vt]::view-transition-old(root),
+				html[data-theme="hearth"][data-hearth-hold]::view-transition-old(root),
+				html[data-theme="hearth"][data-hearth-hold]::view-transition-new(root),
 				html[data-garden-vt]::view-transition-new(root) {
 					animation-duration: 0.01ms !important;
 					animation-delay: 0s !important;
@@ -260,7 +276,7 @@ const { title, description, image } = Astro.props;
 		<script>
 			import "../lib/charge-sfx";
 			import { bindGardenMotion } from "../lib/garden-motion";
-			import { bindThemePickers, bootTheme, readStoredFx, readStoredInk, readStoredTheme } from "../lib/theme";
+			import { bindThemePickers, readStoredFx, readStoredInk, readStoredTheme } from "../lib/theme";
 			import {
 				clearGardenVt,
 				clearGardenVtActive,
@@ -290,6 +306,7 @@ const { title, description, image } = Astro.props;
 
 			const releaseAfterVt = (vt?: { finished?: Promise<void> }) => {
 				const done = () => {
+					document.documentElement.removeAttribute("data-hearth-hold");
 					unlockGardenScroll();
 					clearGardenVt();
 					clearGardenVtActive();
@@ -328,6 +345,15 @@ const { title, description, image } = Astro.props;
 					e.newDocument.documentElement.setAttribute("data-ink", readStoredInk());
 					e.newDocument.documentElement.setAttribute("data-fx", readStoredFx());
 					e.newDocument.documentElement.style.colorScheme = theme === "night" || theme === "hearth" ? "dark" : "light";
+					const sceneHost = "[data-home-shell], [data-zone-shell]:not([data-note])";
+					e.newDocument.documentElement.toggleAttribute(
+						"data-hearth-hold",
+						theme === "hearth" &&
+							dir !== "up" &&
+							dir !== "down" &&
+							!!document.querySelector(sceneHost) &&
+							!!e.newDocument.querySelector(sceneHost),
+					);
 				}
 				markGardenVtActive();
 				lockGardenScroll();
@@ -365,11 +391,9 @@ const { title, description, image } = Astro.props;
 			/* Scroll unlock safety only — freeze/dir cleared by VT finished (avoids dual early unfreeze) */
 			document.addEventListener("astro:page-load", () => {
 				unlockGardenScroll();
-				bootTheme();
 				bindThemePickers();
 				bindGardenMotion();
 			});
-			bootTheme();
 			bindThemePickers();
 			bindGardenMotion();
 		</script>

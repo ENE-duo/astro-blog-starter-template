@@ -3,6 +3,16 @@ title: "机器鸭起身训练复盘"
 description: "重新训练了一个起身模型。仿真里侧躺、仰躺、趴着都能站起来，装到真机上却起不来。后来发现，它在仿真里是甩头砸向地面，把身体弹起来的。"
 project: "MicroDuckmini"
 order: 4
+video: "/videos/grow/fullc768-sim.mp4"
+poster: "/videos/grow/fullc768-sim-poster.jpg"
+videos:
+  - src: "/videos/grow/fullc768-sim.mp4"
+    poster: "/videos/grow/fullc768-sim-poster.jpg"
+    caption: "仿真"
+  - src: "/videos/grow/fullc768-real.mp4"
+    poster: "/videos/grow/fullc768-real-poster.jpg"
+    caption: "真机"
+    portrait: true
 ---
 
 这篇记一次失败的起身训练。先说结果，再讲过程。
@@ -98,9 +108,30 @@ model_31999.pt
 
 ## 仿真很好，真机起不来
 
-训练完先在仿真里测试。从右侧躺、仰躺、左侧躺、趴着四个方向，鸭子都能很快站起来，走路也顺。
+训练完先在仿真里测试。从右侧躺、仰躺、左侧躺、趴着四个方向，鸭子都能很快站起来，走路也顺。当时我只留意了它能不能起来，没有细看它是怎么起来的。
 
-随后按[部署手册](/grow/kissqy-deploy/)导出并装到真机上。部署时先踩了一次配置坑：新模型能让鸭子动起来，但中控点后退没有反应。查下来是新目录缺少运行配置，动作缩放退回了默认值，头部指令范围也被卡住。补齐配置再测，真机上鸭子摔倒后依然起不来，最后只能换回原来的模型。
+随后按[部署手册](/grow/kissqy-deploy/)导出并装到真机上。部署时先踩了一次配置坑：新模型能让鸭子动起来，但中控点后退没有反应。查下来是新目录缺少运行配置，动作缩放退回了默认值，头部指令范围也被卡住。
+
+补齐配置再测，鸭子平时能走。用中控切到捡东西、坐下起立或装死这些动作后，也能切回行走，不过切回之后摔倒过几次。
+
+```text
+ground_pick：捡东西
+sitstand：坐下起立
+play_dead：装死
+```
+
+真正的问题出在摔倒以后。鸭子在仰躺和侧躺之间来回挣扎、踢腿，始终起不来，日志里颈部俯仰关节也一直在报撞到行程限位。最后我只能换回原来的模型。
+
+<div class="note-video-pair">
+<figure class="note-figure note-figure--landscape">
+<video src="/videos/grow/fullc768-sim.mp4" poster="/videos/grow/fullc768-sim-poster.jpg" controls playsinline preload="metadata" muted loop></video>
+<figcaption>仿真：依次从四种倒地姿势起步，每次大约 2 秒站起，接着往前走。</figcaption>
+</figure>
+<figure class="note-figure note-figure--portrait">
+<video src="/videos/grow/fullc768-real.mp4" poster="/videos/grow/fullc768-real-poster.jpg" controls playsinline preload="metadata" muted loop></video>
+<figcaption>真机：用手推倒后一直在地上挣扎、踢腿，直到视频结束也没站起来。</figcaption>
+</figure>
+</div>
 
 ## 回头查原因
 
@@ -119,7 +150,7 @@ model_31999.pt
 
 仿真环境虽然已经换成 HD1910 的物理参数，但模仿在每一轮训练里都在起作用。倒地倾角大于 35° 时，行为克隆会把学生往起身老师的动作上拉，权重一直是 1.0。老师如果是在 XL330 上训练的，它教的发力方式对 HD1910 来说可能本来就对不上。一边要适应 HD1910，一边又被拉回老师原来的动作，两边会打架。
 
-再回头细看仿真视频，另一半原因也对上了。虽然四个方向都能很快起来，但起身方式有问题：四个方向都是瞬间猛甩头颈砸向地面，靠这股爆发力把身体弹起来。这正好对上了真机日志里颈部俯仰关节一直撞限位的现象。另外，仿真地面让头壳几乎不打滑，真实地面上头顶上去容易滑开；仿真测试的起始姿势也是直接摆成标准平躺，比真机摔倒时更规整。
+再回头细看前面那段仿真视频，另一部分原因也清楚了。四个方向虽然都能很快起来，用的却是同一个办法：瞬间猛甩头颈砸向地面，靠这股力把身体弹起来。这正好对上了真机日志里颈部俯仰关节一直撞限位的现象。另外，仿真地面让头壳几乎不打滑，真实地面上头顶上去容易滑开；仿真测试的起始姿势也是直接摆成标准平躺，比真机摔倒时更规整。
 
 所以，仿真里看着效果很好，真机上却复制不出来。
 

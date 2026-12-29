@@ -62,17 +62,6 @@ export const unlockGardenAudioSync = (): AudioContext | null => {
 	return audio;
 };
 
-/** Async helper — safe after a prior sync unlock / sticky activation. */
-export const unlockGardenAudio = (): Promise<AudioContext | null> => {
-	const audio = unlockGardenAudioSync();
-	if (!audio) return Promise.resolve(null);
-	if (audio.state === "running") return Promise.resolve(audio);
-	return audio
-		.resume()
-		.then(() => (audio.state === "running" ? audio : null))
-		.catch(() => null);
-};
-
 const withRunningAudio = (play: (audio: AudioContext) => void) => {
 	const audio = ensureCtx();
 	if (!audio) return;

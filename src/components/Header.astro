@@ -1,146 +1,99 @@
 ---
-import { ZONES } from "../consts";
 import ThemePicker from "./ThemePicker.astro";
-
-interface Props {
-	size?: "home" | "default";
-	activeZone?: (typeof ZONES)[number]["slug"];
-	zoneAccent?: string;
-}
-
-const { size = "default", activeZone, zoneAccent } = Astro.props;
-const isHome = size === "home";
-const showZoneTabs = Boolean(activeZone);
 ---
 
-<header class:list={[isHome && "is-home", showZoneTabs && "has-zone-nav"]}>
-	{
-		isHome ? (
-			<>
-				<div class="status-bar">
-					<span class="status-location"><span class="status-dot" aria-hidden="true"></span>Hangzhou · Embedded AI</span>
-					<p class="audio-hint" data-audio-hint hidden>轻点页面，唤醒声音</p>
-					<nav class="status-social" aria-label="外部主页链接">
-						<ThemePicker />
-						<a
-							class="status-link status-link--github tip"
-							href="https://github.com/ENE-duo"
-							target="_blank"
-							rel="noopener noreferrer"
-							data-magnetic
-							aria-label="GitHub">
-							<span data-tip aria-hidden="true">GitHub</span>
-							<svg aria-hidden="true" viewBox="0 0 16 16" width="18" height="18">
-								<path
-									fill="currentColor"
-									fill-rule="evenodd"
-									d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8Z"
-								/>
-							</svg>
-						</a>
-						<a
-							class="status-link status-link--bilibili tip"
-							href="https://space.bilibili.com/286068383"
-							target="_blank"
-							rel="noopener noreferrer"
-							data-magnetic
-							aria-label="B站">
-							<span data-tip aria-hidden="true">B站</span>
-							<svg
-								aria-hidden="true"
-								viewBox="0 0 24 24"
-								width="18"
-								height="18"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="1.7"
-								stroke-linecap="round"
-								stroke-linejoin="round">
-								<path d="M7 3.6 9.4 6" />
-								<path d="M17 3.6 14.6 6" />
-								<rect x="3" y="6" width="18" height="13.4" rx="3.2" />
-								<path d="M8.3 11v3" />
-								<path d="M15.7 11v3" />
-							</svg>
-						</a>
-						<a
-							class="status-link status-link--xhs tip"
-							href="https://www.xiaohongshu.com/user/profile/6725caeb000000001c018fd7?tab=note"
-							target="_blank"
-							rel="noopener noreferrer"
-							data-magnetic
-							aria-label="小红书">
-							<span data-tip aria-hidden="true">小红书</span>
-							<svg
-								aria-hidden="true"
-								viewBox="0 0 24 24"
-								width="18"
-								height="18"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="1.7"
-								stroke-linecap="round"
-								stroke-linejoin="round">
-								<rect x="4" y="3.5" width="16" height="17" rx="2.4" />
-								<path d="M8 8.2h5" />
-								<path d="M8 12h8" />
-								<path d="M8 15.8h8" />
-							</svg>
-						</a>
-					</nav>
-				</div>
-				<hr class="status-rule" />
-			</>
-		) : (
-			<div class="identity-row">
-				<a class="identity" href="/">
-					<img src="/avatar.jpg" alt="" width="60" height="60" />
-					<span>
-						<strong>dwoduo</strong>
-						<small>嵌入式 AI 算法 · 端侧性能优化</small>
-					</span>
-				</a>
-				{
-					showZoneTabs && (
-						<nav class="zone-tabs" aria-label="分区切换" style={`--zoneAccent: ${zoneAccent}`}>
-							{ZONES.map((item) => (
-								<a
-									class:list={["zone-tab", item.slug === activeZone && "is-active"]}
-									href={`/${item.slug}/`}
-									style={`--tabAccent: ${item.accent}`}
-									aria-current={item.slug === activeZone ? "page" : undefined}>
-									{item.title}
-								</a>
-							))}
-						</nav>
-					)
-				}
-			</div>
-		)
-	}
+<header class="is-home">
+	<div class="status-bar">
+		<span class="status-location"><span class="status-dot" aria-hidden="true"></span>Hangzhou · Embedded AI</span>
+		<p class="audio-hint" data-audio-hint hidden>轻点页面，唤醒声音</p>
+		<nav class="status-social" aria-label="外部主页链接">
+			<ThemePicker />
+			<a
+				class="status-link status-link--github tip"
+				href="https://github.com/ENE-duo"
+				target="_blank"
+				rel="noopener noreferrer"
+				data-magnetic
+				aria-label="GitHub">
+				<span data-tip aria-hidden="true">GitHub</span>
+				<svg aria-hidden="true" viewBox="0 0 16 16" width="18" height="18">
+					<path
+						fill="currentColor"
+						fill-rule="evenodd"
+						d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8Z"
+					/>
+				</svg>
+			</a>
+			<a
+				class="status-link status-link--bilibili tip"
+				href="https://space.bilibili.com/286068383"
+				target="_blank"
+				rel="noopener noreferrer"
+				data-magnetic
+				aria-label="B站">
+				<span data-tip aria-hidden="true">B站</span>
+				<svg
+					aria-hidden="true"
+					viewBox="0 0 24 24"
+					width="18"
+					height="18"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.7"
+					stroke-linecap="round"
+					stroke-linejoin="round">
+					<path d="M7 3.6 9.4 6" />
+					<path d="M17 3.6 14.6 6" />
+					<rect x="3" y="6" width="18" height="13.4" rx="3.2" />
+					<path d="M8.3 11v3" />
+					<path d="M15.7 11v3" />
+				</svg>
+			</a>
+			<a
+				class="status-link status-link--xhs tip"
+				href="https://www.xiaohongshu.com/user/profile/6725caeb000000001c018fd7?tab=note"
+				target="_blank"
+				rel="noopener noreferrer"
+				data-magnetic
+				aria-label="小红书">
+				<span data-tip aria-hidden="true">小红书</span>
+				<svg
+					aria-hidden="true"
+					viewBox="0 0 24 24"
+					width="18"
+					height="18"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.7"
+					stroke-linecap="round"
+					stroke-linejoin="round">
+					<rect x="4" y="3.5" width="16" height="17" rx="2.4" />
+					<path d="M8 8.2h5" />
+					<path d="M8 12h8" />
+					<path d="M8 15.8h8" />
+				</svg>
+			</a>
+		</nav>
+	</div>
+	<hr class="status-rule" />
 </header>
 
 <style>
 	header {
 		position: relative;
 		z-index: 8;
-		width: min(var(--page-width), calc(100% - 2 * var(--page-gutter)));
+		width: min(1000px, calc(100% - 2 * var(--page-gutter)));
 		max-width: 100%;
 		margin: 10vh auto 0;
 		padding: 0 var(--page-gutter);
 		box-sizing: border-box;
 		background: transparent;
 		box-shadow: none;
-	}
-	header.is-home {
 		--page-width: 1000px;
 		margin-bottom: 0;
 	}
-	header.is-home .status-rule {
+	header .status-rule {
 		margin-bottom: 0.65rem;
-	}
-	header.has-zone-nav {
-		margin-bottom: 0;
 	}
 	.status-bar {
 		position: relative;
@@ -263,89 +216,12 @@ const showZoneTabs = Boolean(activeZone);
 			transform: none;
 		}
 	}
-	.identity-row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1.25rem;
-	}
-	.identity {
-		display: flex;
-		align-items: center;
-		gap: 0.9rem;
-		color: inherit;
-		text-decoration: none;
-	}
-	.identity img {
-		width: 60px;
-		height: 60px;
-		border-radius: 50%;
-		object-fit: cover;
-		object-position: center 18%;
-	}
-	.identity strong,
-	.identity small {
-		display: block;
-	}
-	.identity strong {
-		color: var(--display, var(--ink));
-		font-size: 1.25em;
-		font-weight: 650;
-		line-height: 1.3;
-	}
-	.identity small {
-		margin-top: 0.15rem;
-		color: var(--ink-muted);
-		font-size: 0.85em;
-		line-height: 1.4;
-	}
-	.zone-tabs {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: flex-end;
-		gap: 0.55rem;
-		margin-left: auto;
-		padding-right: 0;
-	}
-	.zone-tab {
-		color: var(--ink-faint);
-		font-size: 0.98em;
-		font-weight: 600;
-		letter-spacing: 0.02em;
-		line-height: 1;
-		text-decoration: none;
-		transition: color 0.2s ease;
-	}
-	.zone-tab + .zone-tab::before {
-		content: "·";
-		margin-right: 0.55rem;
-		color: var(--line-strong);
-		font-weight: 400;
-	}
-	.zone-tab:hover,
-	.zone-tab:focus-visible {
-		color: var(--tabAccent, var(--zoneAccent));
-	}
-	.zone-tab.is-active {
-		color: var(--zoneAccent);
-	}
-	.zone-tab:focus-visible {
-		outline: 2px solid currentColor;
-		outline-offset: 3px;
-		border-radius: 2px;
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.zone-tab {
-			transition: none;
-		}
-	}
 	@media (max-width: 768px) {
 		header {
 			margin-top: 4.5vh;
 			padding: 0;
 		}
-		header.is-home .status-rule {
+		header .status-rule {
 			margin-bottom: 0.45rem;
 		}
 		.status-bar {
@@ -364,31 +240,6 @@ const showZoneTabs = Boolean(activeZone);
 		}
 		.status-rule {
 			margin-bottom: 1rem;
-		}
-		.identity-row {
-			gap: 0.75rem;
-		}
-		.identity {
-			gap: 0.65rem;
-		}
-		.identity img {
-			width: 44px;
-			height: 44px;
-		}
-		.identity strong {
-			font-size: 1.05em;
-		}
-		.identity small {
-			font-size: 0.78em;
-		}
-		.zone-tabs {
-			gap: 0.35rem;
-		}
-		.zone-tab {
-			font-size: 0.84em;
-		}
-		.zone-tab + .zone-tab::before {
-			margin-right: 0.35rem;
 		}
 	}
 </style>
